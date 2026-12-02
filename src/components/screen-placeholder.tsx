@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { Construction } from "lucide-react";
+import { PageContainer, PageHeader } from "@/components/layout/app-shell";
+import { ButtonLink } from "@/components/ui/button";
 
 interface ScreenPlaceholderProps {
   title: string;
@@ -12,16 +14,23 @@ interface ScreenPlaceholderProps {
 // pointing at the mobile screen it will port.
 export function ScreenPlaceholder({ title, source, description, children }: ScreenPlaceholderProps) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-6 py-10">
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      {description ? <p className="text-muted">{description}</p> : null}
+    <PageContainer className="max-w-(--reading-max-width)">
+      <PageHeader title={title} description={description} />
       {children}
-      <p className="rounded-md border border-dashed border-border bg-surface p-4 text-sm text-muted">
-        Placeholder — ports <code className="text-foreground">load-board/{source}</code>
-      </p>
-      <Link href="/" className="text-sm text-link hover:underline">
-        ← Home
-      </Link>
-    </main>
+      <div className="flex items-start gap-3 rounded-3xl border border-dashed border-border-secondary bg-surface p-4 text-sm text-muted">
+        <Construction size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden />
+        <p>
+          Placeholder — ports <code className="text-foreground">load-board/{source}</code>
+        </p>
+      </div>
+      <div className="flex gap-2">
+        <ButtonLink href="/" variant="tertiary" size="sm">
+          ← Home
+        </ButtonLink>
+        <ButtonLink href="/ui-kit" variant="ghost" size="sm">
+          UI Kit
+        </ButtonLink>
+      </div>
+    </PageContainer>
   );
 }

@@ -1,0 +1,49 @@
+/*
+ * Primitive tokens — the same in every theme and color mode.
+ * Source: heroui-native 1.1.1 `styles/variables.css` (the mobile app's UI library),
+ * plus web-only layout / motion / layering tokens.
+ */
+:root {
+  /* Fixed colors */
+  --white: oklch(100% 0 0);
+  --black: oklch(0% 0 0);
+  --snow: oklch(0.9911 0 0);
+  --eclipse: oklch(0.2103 0.0059 285.89);
+
+  /* Brand (splash screen / app icon background in load-board app.json) */
+  --brand: #0041ff;
+  --brand-foreground: var(--white);
+
+  /* Third-party brand colors (load-board helpers/utils/contact-links.ts) */
+  --whatsapp: #25d366;
+  --viber: #7360f2;
+
+  /* Shape — every radius derives from --radius, which themes override */
+  --radius: 0.5rem;
+  --field-radius: calc(var(--radius) * 1.75);
+  --border-width: 1px;
+  --field-border-width: 0px;
+
+  /* States */
+  --opacity-disabled: 0.5;
+
+  /* Web layout (desktop adaptation; no mobile equivalent) */
+  --sidebar-width: 16rem;
+  --content-max-width: 72rem;
+  --reading-max-width: 42rem;
+  --topbar-height: 4rem;
+  --mobile-tabbar-height: 4rem;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layering */
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-overlay: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+}

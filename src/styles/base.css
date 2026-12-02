@@ -1,0 +1,34 @@
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html[data-theme$="dark"] {
+    color-scheme: dark;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  /* Keyboard focus ring in the theme's focus color (mobile has none; desktop needs it) */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background-color: var(--accent-soft-hover);
+  }
+  dialog::backdrop {
+    background-color: var(--backdrop);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

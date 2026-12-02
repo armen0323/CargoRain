@@ -1,0 +1,88 @@
+import { ChevronDown } from "lucide-react";
+import { useId, type ComponentProps, type ReactNode } from "react";
+import { tv } from "tailwind-variants";
+import { cn } from "@/helpers/utils/cn";
+
+// heroui-native Input / TextField: 48px min height, radius-field (radius × 1.75),
+// no border by default, field shadow. Web adds hover and a focus ring.
+export const fieldVariants = tv({
+  base: [
+    "w-full min-h-12 rounded-field border-(length:--field-border-width) border-field-border bg-field px-3",
+    "text-base text-field-foreground shadow-field placeholder:text-field-placeholder",
+    "transition-[background-color,box-shadow] duration-(--duration-fast)",
+    "hover:bg-field-hover focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-focus",
+    "disabled:cursor-not-allowed disabled:opacity-(--opacity-disabled)",
+    "aria-invalid:ring-2 aria-invalid:ring-danger",
+  ],
+  variants: {
+    variant: { primary: "", secondary: "bg-default shadow-none" },
+  },
+  defaultVariants: { variant: "primary" },
+});
+
+export function Label({ className, ...props }: ComponentProps<"label">) {
+  return <label className={cn("px-1.5 text-base font-medium text-foreground", className)} {...props} />;
+}
+
+export function Description({ className, ...props }: ComponentProps<"p">) {
+  return <p className={cn("px-1.5 text-sm text-muted", className)} {...props} />;
+}
+
+export function FieldError({ className, ...props }: ComponentProps<"p">) {
+  return <p role="alert" className={cn("px-1.5 text-sm text-danger", className)} {...props} />;
+}
+
+type InputProps = ComponentProps<"input"> & { variant?: "primary" | "secondary" };
+export function Input({ className, variant, ...props }: InputProps) {
+  return <input className={fieldVariants({ variant, className })} {...props} />;
+}
+
+type TextAreaProps = ComponentProps<"textarea"> & { variant?: "primary" | "secondary" };
+export function TextArea({ className, variant, ...props }: TextAreaProps) {
+  return <textarea className={fieldVariants({ variant, className: cn("min-h-24 py-3", className) })} {...props} />;
+}
+
+type SelectProps = ComponentProps<"select"> & { variant?: "primary" | "secondary" };
+// Native <select> styled as a field (mobile: heroui Select / native picker)
+export function Select({ className, variant, children, ...props }: SelectProps) {
+  return (
+    <div className="relative">
+      <select className={fieldVariants({ variant, className: cn("appearance-none pr-10", className) })} {...props}>
+        {children}
+      </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted" />
+    </div>
+  );
+}
+
+interface TextFieldProps {
+  label?: ReactNode;
+  description?: ReactNode;
+  error?: ReactNode;
+  isRequired?: boolean;
+  className?: string;
+  // Receives the generated id and aria props for the control
+  children: (control: { id: string; "aria-invalid"?: boolean; "aria-describedby"?: string }) => ReactNode;
+}
+
+// Label + control + description/error, wired for accessibility (heroui-native TextField)
+export function TextField({ label, description, error, isRequired, className, children }: TextFieldProps) {
+  const id = useId();
+  const hintId = `${id}-hint`;
+  return (
+    <div className={cn("flex flex-col gap-1.5", className)}>
+      {label && (
+        <Label htmlFor={id}>
+          {label}
+          {isRequired && <span className="ml-0.5 text-danger">*</span>}
+        </Label>
+      )}
+      {children({
+        id,
+        "aria-invalid": error ? true : undefined,
+        "aria-describedby": error || description ? hintId : undefined,
+      })}
+      {error ? <FieldError id={hintId}>{error}</FieldError> : description ? <Description id={hintId}>{description}</Description> : null}
+    </div>
+  );
+}

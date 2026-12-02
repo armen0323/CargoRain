@@ -10,15 +10,13 @@ export const getCargoLocations = (cargo: Cargo) => ({
 // Platform loads come with `company.id: null`; they open the same company page under this id
 export const PLATFORM_COMPANY_ID = "platform";
 
-// The load tells the company page where to read the company's contacts from
-export const getCompanyHref = (company: CargoCompany, cargoId: string) => ({
-  pathname: "/company/[id]" as const,
-  params: {
-    id: company.id ?? PLATFORM_COMPANY_ID,
-    name: company.companyName,
-    cargoId,
-  },
-});
+// The load tells the company page where to read the company's contacts from.
+// Web: a URL string (mobile returned an expo-router `{ pathname, params }` object)
+export const getCompanyHref = (company: CargoCompany, cargoId: string) => {
+  const id = company.id ?? PLATFORM_COMPANY_ID;
+  const query = new URLSearchParams({ name: company.companyName, cargoId });
+  return `/company/${encodeURIComponent(id)}?${query}`;
+};
 
 // Straight-line (great-circle) distance; the API doesn't send a route distance yet
 export const getDistanceKm = (a?: CargoLocation, b?: CargoLocation) => {
@@ -39,8 +37,9 @@ export const getDistanceKm = (a?: CargoLocation, b?: CargoLocation) => {
 };
 
 // "5m", "3h", "2d" — the compact age badge on a load card
-export const formatAge = (iso: string, t: TFunction) => {
-  const seconds = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+// `now` comes from useNow() on the web so prerendering never reads the clock
+export const formatAge = (iso: string, t: TFunction, now: number = Date.now()) => {
+  const seconds = Math.max(0, (now - new Date(iso).getTime()) / 1000);
   if (seconds < 60) return `${Math.floor(seconds)}${t("common.s")}`;
   if (seconds < 3600) return `${Math.floor(seconds / 60)}${t("common.m")}`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}${t("common.h")}`;

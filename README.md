@@ -48,9 +48,11 @@ src/
 │   ├── (public)/ (auth)/ (tabs)/ (activity)/ (company)/
 │   └── (freight)/ (profile)/ (subscription)/ (modal)/
 ├── components/               shared UI (mobile: src/components)
+│   ├── ui/                   design-system kit (Button, Card, Chip, Dialog, fields…)
+│   ├── cargo/                freight components (LoadCard, TruckCard, status chips…)
+│   ├── layout/               AppShell (sidebar / tab bar), PageHeader, Logo, ThemeSwitcher
 │   ├── providers/            QueryClient + theme + i18n
-│   ├── screen-placeholder.tsx
-│   └── tab-bar.tsx
+│   └── screen-placeholder.tsx
 ├── connection/               axios client, base URL, error normalizer
 ├── consts/                   truck / shipment types, statuses, countries, sort…
 ├── contexts/                 app-theme-context (data-theme on <html>)
@@ -64,7 +66,7 @@ src/
 ├── schema/                   zod form schemas
 ├── services/                 one class per API area (auth, cargo, company, …)
 ├── store/                    zustand stores
-└── styles/themes/            lavender / mint / sky themes
+└── styles/                   design tokens (primitives, themes, derived, semantic) — see styles/README.md
 ```
 
 The folder names match load-board on purpose, so a file can be found by the same path in either
@@ -142,23 +144,23 @@ Dynamic routes (`[id]`) read `params` inside `<Suspense>`, which Cache Component
 | `helpers/hooks/{useDebounce,useMounted,useOpenContact}` | same path          | `useOpenContact`: `Linking` → `window.open` / `location`                |
 | `src/contexts/app-theme-context.tsx`     | same path                         | uniwind → `data-theme` on `<html>`, saved in localStorage                |
 | `themes/{lavander,mint,sky}.css`         | `src/styles/themes/`              | `@variant x` → `[data-theme="x"]`; native font names → `next/font`       |
-| `global.css` + heroui-native defaults    | `src/app/globals.css`             | default `light`/`dark` tokens + Tailwind `@theme` mapping                |
+| heroui-native default theme + components | `src/styles/`, `src/components/ui` | own web design system, same tokens (see styles/README.md)              |
+| `assets/images/icon.png`, `animations/empty.json` | `src/app/icon.png`, `public/` | app icon as favicon / logo mark; empty-state Lottie                |
 | `src/app/_layout.tsx` providers          | `src/components/providers/`       | QueryClient, theme, i18n                                                 |
-| `src/components/tab-bar.tsx`             | `src/components/tab-bar.tsx`      | simple top nav for now                                                   |
+| `src/components/tab-bar/`                | `src/components/layout/app-shell.tsx` | bottom tabs on mobile, sidebar on desktop                            |
 
 Not ported (native-only): OTA updates and version check (`use-ota-update(s)`, `use-version-check`,
 `version-check`, `update-sheet`), haptics, `platform.ts`, keyboard/safe-area/blur/glass components,
 bottom sheets, `use-header-height`, `use-accessability-info`. The rest of `src/components`
 (load-card, truck-card, selects, dialogs…) will be rebuilt for the web as the screens are built.
 
-## Theme
+## Design system
 
-Same token names as heroui-native, so the same classes work in both apps: `bg-background`,
-`text-foreground`, `bg-surface`, `text-muted`, `bg-accent`, `text-danger`, `border-border`,
-`shadow-surface`, … Themes: `light`, `dark`, `lavender-light/dark`, `mint-light/dark`,
-`sky-light/dark`. Switch with `useAppTheme().setTheme(...)`; an inline script in `<head>` applies
-the saved theme before the first paint. Each theme sets its font through `--app-font`
-(Inter, Space Grotesk, Saira or SN Pro, loaded with `next/font/google`).
+Tokens and components are documented in [src/styles/README.md](src/styles/README.md); the live
+reference is **`/ui-kit`**. In short: the same tokens as the mobile app's heroui-native theme
+(`bg-surface`, `text-muted`, `bg-accent-soft`, …) across 8 themes (`light`, `dark`,
+`lavender-*`, `mint-*`, `sky-*`), switched with `useAppTheme().setTheme(...)` and applied before
+first paint.
 
 ## Environment variables
 
@@ -178,7 +180,5 @@ handler, and adding route protection (redirect to `/login` when signed out).
 
 ## Next steps
 
-- Shared UI kit (buttons, fields, dialogs, cards) on the theme tokens — e.g. HeroUI for web,
-  which uses the same token names as heroui-native
 - Auth screens + route protection, then Board, My Shipments, company profile, load details
 - Map with maplibre-gl; `(modal)/filters` as an intercepting route

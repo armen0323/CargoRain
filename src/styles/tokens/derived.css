@@ -1,0 +1,35 @@
+/*
+ * Derived color tokens — computed from the active theme with the same
+ * color-mix recipes as heroui-native, so `*-soft`, `*-hover` etc. match the
+ * mobile app in every theme. Defined on <html> (where data-theme lives), so
+ * they recompute when the theme changes.
+ */
+:root {
+  --background-secondary: color-mix(in oklab, var(--background) 96%, var(--foreground) 4%);
+  --background-tertiary: color-mix(in oklab, var(--background) 92%, var(--foreground) 8%);
+  --surface-hover: color-mix(in oklab, var(--surface) 92%, var(--surface-foreground) 8%);
+  --default-hover: color-mix(in oklab, var(--default) 96%, var(--default-foreground) 4%);
+  --default-soft: color-mix(in oklab, var(--default) 50%, transparent);
+  --default-soft-hover: color-mix(in oklab, var(--default) 60%, transparent);
+  --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
+  --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
+  --accent-soft-foreground: color-mix(in oklab, var(--accent) 80%, var(--foreground) 20%);
+  --accent-soft-hover: color-mix(in oklab, var(--accent) 20%, transparent);
+  --success-hover: color-mix(in oklab, var(--success) 90%, var(--success-foreground) 10%);
+  --success-soft: color-mix(in oklab, var(--success) 15%, transparent);
+  --success-soft-foreground: color-mix(in oklab, var(--success) 70%, var(--foreground) 30%);
+  --success-soft-hover: color-mix(in oklab, var(--success) 20%, transparent);
+  --warning-hover: color-mix(in oklab, var(--warning) 90%, var(--warning-foreground) 10%);
+  --warning-soft: color-mix(in oklab, var(--warning) 15%, transparent);
+  --warning-soft-foreground: color-mix(in oklab, var(--warning) 65%, var(--foreground) 35%);
+  --warning-soft-hover: color-mix(in oklab, var(--warning) 20%, transparent);
+  --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--danger-foreground) 10%);
+  --danger-soft: color-mix(in oklab, var(--danger) 15%, transparent);
+  --danger-soft-foreground: color-mix(in oklab, var(--danger) 80%, var(--foreground) 20%);
+  --danger-soft-hover: color-mix(in oklab, var(--danger) 20%, transparent);
+  --field-hover: color-mix(in oklab, var(--field-background, var(--default)) 94%, var(--field-foreground, var(--foreground)) 6%);
+  --field-border-hover: color-mix(in oklab, var(--border) 88%, var(--field-foreground, var(--foreground)) 10%);
+  --border-secondary: color-mix(in oklab, var(--surface) 78%, var(--surface-foreground) 22%);
+  --border-tertiary: color-mix(in oklab, var(--surface) 66%, var(--surface-foreground) 34%);
+  --separator-secondary: color-mix(in oklab, var(--surface) 85%, var(--surface-foreground) 15%);
+}
