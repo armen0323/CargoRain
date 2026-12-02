@@ -32,13 +32,15 @@ variables (`var(--accent-soft)`), so they work in Tailwind classes, inline style
 | Surfaces | `surface` (+`-secondary`, `-tertiary`, `-hover`), `overlay`, `backdrop`, `field`, `segment`     |
 | Intents  | `default`, `accent`, `success`, `warning`, `danger`, each with `-foreground`, `-hover`, `-soft`, `-soft-foreground` |
 | Brand    | `brand` (#0041FF), `whatsapp`, `viber`                                                          |
+| Web-only | `accent-strong` (accent pulled toward the foreground: the accent as *text*, readable on white in the mint/sky/lavender skins, whose accents are light), `shadow-popover`, `shadow-card-hover` |
 
 ### Shape, type, elevation
 
 - **Radius**: every step derives from `--radius` (0.5rem default, 0.65 lavender, 0.25 mint,
   0.1 sky) with heroui's multipliers: `xs ×0.25 … 3xl ×3, 4xl ×4`, and `field ×1.75`.
 - **Fonts**: Inter (default), SN Pro, Saira, Space Grotesk, one per skin via `--app-font`.
-- **Shadows**: `shadow-surface`, `shadow-overlay`, `shadow-field`. Dark modes turn them off, as on mobile.
+- **Shadows**: `shadow-surface`, `shadow-overlay`, `shadow-field` (dark modes turn them off, as on mobile), plus web-only `shadow-popover` and `shadow-card-hover`.
+- **Motion**: `animate-popover-in`, `animate-dialog-in`, `animate-toast-in`. They use the individual `translate`/`scale` properties so they don't clash with inline transforms. Reduced motion is respected.
 
 ## Components
 
@@ -51,7 +53,13 @@ variables (`var(--accent-soft)`), so they work in Tailwind classes, inline style
 | `Chip` | heroui `Chip` | primary / secondary / tertiary / soft × 5 colors × 3 sizes; button when `onClick` |
 | `Avatar` | heroui `Avatar` soft | initials fallback |
 | `Alert` | heroui `Alert` | status icon + title + description (+ action) |
-| `TextField`, `Input`, `TextArea`, `Select`, `Label`, `Description`, `FieldError` | heroui fields | 48px, radius-field, no border; accessible label/hint/error wiring |
+| `TextField`, `Input`, `TextArea`, `Label`, `Description`, `FieldError` | heroui fields | 48px, radius-field, no border; accessible label/hint/error wiring |
+| `Select` | heroui `Select` (bottom sheet) | custom listbox in a themed popover: icons, descriptions, check mark, disabled options, arrows/Home/End/Enter/Esc/type-ahead. `NativeSelect` remains for very long lists |
+| `Menu` | `board/sort-menu`, `company/company-menu` | dropdown actions: icons, end slot (current sort ✓), separators, destructive items, keyboard focus |
+| `usePopover`, `PopoverPanel` | — | shared positioning: portal + fixed, flips above when there's no room below, recomputes on scroll/resize |
+| `InputGroup`, `SearchField` | heroui `InputGroup`, `SearchField` | start/end adornments (`$`, `kg`, icons); search with clear button and Esc to clear |
+| `Toast` (`ToastProvider`, `useToast`) | heroui toast | `toast.show({ variant, label, description, action })`, as the app uses it; bottom-right on desktop, above the tab bar on mobile |
+| `Tooltip` | — (web only) | hover / keyboard-focus labels for icon-only buttons; CSS only |
 | `Checkbox`, `Switch` | heroui | 24px box; 48×24 switch |
 | `Tabs` | heroui `Tabs` | `primary` = segmented pill, `secondary` = underline; arrow-key navigation |
 | `Dialog`, `ConfirmDialog` | heroui `Dialog`, `components/confirm-dialog.tsx` | native `<dialog>`: focus trap, Esc, backdrop click |
@@ -63,7 +71,11 @@ variables (`var(--accent-soft)`), so they work in Tailwind classes, inline style
 `src/components/cargo` holds the freight-domain components: `LoadCard` (+ skeleton), `TruckCard`,
 `CargoStatusChip` / `TruckStatusChip` / `MemberStatusChip` / `RoleChip`, `ReviewCard`, `FilterChip`
 and `CompanyLockedNotice`. They keep the mobile rule that a card always shows origin, destination,
-date, weight, volume, truck type, distance and price.
+date, weight, volume, truck type, distance and price. On the web the card is restructured for
+scanning a grid: truck/shipment-type tags and the posting age on top, a route timeline (hollow
+origin dot, dashed rail labelled with the distance, filled destination dot) next to a large
+price, a labelled spec strip (pick-up date · weight · volume), then a footer with the company
+avatar and name. Cards hover-lift (`shadow-card-hover`) and stretch to equal height in a row.
 
 `src/components/layout` holds `AppShell` (sidebar / bottom tabs), `PageContainer`, `PageHeader`,
 `Logo` and `ThemeSwitcher`.
@@ -83,7 +95,7 @@ animation on every list; skeletons while loading.
 | Mobile | Web |
 | --- | --- |
 | Bottom tab bar (NativeTabs) | Sidebar from `lg` up; bottom tab bar below `lg`. The most used "More" links (Favorites, Map, Search company) sit right in the sidebar |
-| Bottom sheets / page sheets (filters, status picker) | Centered `Dialog` (to become intercepting routes for `/filters`) |
+| Bottom sheets / page sheets (filters, status picker) | Centered `Dialog` (to become intercepting routes for `/filters`); pickers become popover `Select` / `Menu` |
 | Press feedback (scale + haptics) | Hover states, `focus-visible` rings, `active:scale` on buttons |
 | Single-column lists | Responsive grids (`md:grid-cols-2 xl:grid-cols-3` for cards) inside `--content-max-width` |
 | Card tap → navigate | The whole card is a link (stretched link), and the company name stays its own link |

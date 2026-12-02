@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Globe, Heart, KeyRound, LogOut, Pencil, Plus, SlidersHorizontal, Trash2, Users } from "lucide-react";
+import { ArrowDownWideNarrow, Ban, Bell, Check, Copy, Globe, Heart, KeyRound, LogOut, MoreHorizontal, Pencil, Plus, Share2, SlidersHorizontal, Snowflake, Trash2, Truck, Users } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { CargoStatusChip, FilterChip, LoadCard, LoadCardSkeleton, MemberStatusChip, ReviewCard, RoleChip, TruckCard } from "@/components/cargo";
 import { Logo } from "@/components/layout/logo";
@@ -15,11 +15,13 @@ import {
   ConfirmDialog,
   EmptyState,
   Input,
+  InputGroup,
+  Menu,
   RatingStars,
+  SearchField,
   Select,
   SettingsGroup,
   SettingsRow,
-  Separator,
   Skeleton,
   Spinner,
   StatTile,
@@ -28,7 +30,11 @@ import {
   Tabs,
   TextArea,
   TextField,
+  Tooltip,
+  useToast,
 } from "@/components/ui";
+import { boardSortOptions, truckTypes, type BoardSort } from "@/consts";
+import { useTranslation } from "react-i18next";
 import { CARGO_STATUS_COLOR } from "@/components/cargo/status-chip";
 import { sampleCargo, sampleCargoNoPrice, sampleReview, sampleTruck } from "./sample-data";
 
@@ -48,6 +54,12 @@ export function UiKitShowcase() {
   const [notify, setNotify] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [activeFilter, setActiveFilter] = useState<string | null>("f1");
+  const [truckType, setTruckType] = useState<string | null>("Refrigerated");
+  const [country, setCountry] = useState<string | null>(null);
+  const [sort, setSort] = useState<BoardSort>("newest");
+  const [query, setQuery] = useState("");
+  const { t } = useTranslation();
+  const { toast } = useToast();
 
   return (
     <PageContainer>
@@ -193,15 +205,40 @@ export function UiKitShowcase() {
           </TextField>
           <TextField label="Truck type">
             {(p) => (
-              <Select {...p} defaultValue="Refrigerated">
-                <option>Refrigerated</option>
-                <option>Van</option>
-                <option>Box Truck</option>
-              </Select>
+              <Select
+                {...p}
+                value={truckType}
+                onChange={setTruckType}
+                options={truckTypes.map((o) => ({
+                  value: o.value,
+                  label: t(o.label),
+                  textValue: t(o.label),
+                  icon: o.value === "Refrigerated" ? <Snowflake size={16} /> : <Truck size={16} />,
+                }))}
+              />
             )}
           </TextField>
-          <TextField label="Search" >
-            {(p) => <Input {...p} variant="secondary" placeholder="Company name or docket" />}
+          <TextField label="Country" description="With descriptions and a placeholder">
+            {(p) => (
+              <Select
+                {...p}
+                value={country}
+                onChange={setCountry}
+                placeholder="Choose a country"
+                options={[
+                  { value: "AM", label: "🇦🇲 Armenia", textValue: "Armenia", description: "Yerevan, Gyumri, Vanadzor" },
+                  { value: "GE", label: "🇬🇪 Georgia", textValue: "Georgia", description: "Tbilisi, Batumi" },
+                  { value: "RU", label: "🇷🇺 Russia", textValue: "Russia", description: "Moscow, Krasnodar" },
+                  { value: "IR", label: "🇮🇷 Iran", textValue: "Iran", disabled: true, description: "Not available yet" },
+                ]}
+              />
+            )}
+          </TextField>
+          <TextField label="Price">
+            {(p) => <InputGroup {...p} inputMode="decimal" placeholder="1500" start={<span className="font-medium">$</span>} end="USD" />}
+          </TextField>
+          <TextField label="Search companies">
+            {() => <SearchField value={query} onValueChange={setQuery} placeholder="Company name or docket" />}
           </TextField>
           <TextField label="Comment" className="md:col-span-2">
             {(p) => <TextArea {...p} placeholder="Loading dock instructions, stackability…" />}
@@ -211,6 +248,61 @@ export function UiKitShowcase() {
           <Checkbox label="I accept the terms" defaultChecked />
           <Checkbox label="Disabled" disabled />
           <Switch checked={notify} onCheckedChange={setNotify} label="Email notifications" />
+        </Row>
+      </Section>
+
+      <Section title="Menus, tooltips, toasts" note="Dropdown menus (Board sort, company actions), hover labels for icon buttons, and toasts for results.">
+        <Row>
+          <Menu
+            label="Sort by"
+            trigger={(p) => (
+              <Button {...p} variant="outline" size="sm">
+                <ArrowDownWideNarrow size={16} /> {t(boardSortOptions.find((o) => o.value === sort)!.label)}
+              </Button>
+            )}
+            items={boardSortOptions.map((o) => ({
+              key: o.value,
+              label: t(o.label),
+              onSelect: () => setSort(o.value),
+              end: o.value === sort ? <Check size={16} className="text-accent-strong" /> : undefined,
+            }))}
+          />
+          <Menu
+            align="end"
+            label="Company actions"
+            trigger={(p) => (
+              <Button {...p} variant="tertiary" size="sm" isIconOnly aria-label="More actions">
+                <MoreHorizontal size={18} />
+              </Button>
+            )}
+            items={[
+              { key: "fav", label: "Add to favorites", icon: <Heart size={16} />, onSelect: () => toast.show({ variant: "success", label: "Added to favorites" }) },
+              { key: "copy", label: "Copy company ID", icon: <Copy size={16} />, onSelect: () => toast.show({ label: "Company ID copied" }) },
+              { key: "share", label: "Share", icon: <Share2 size={16} />, onSelect: () => {} },
+              { key: "block", label: "Block company", icon: <Ban size={16} />, isDestructive: true, separator: true, onSelect: () => setConfirmOpen(true) },
+            ]}
+          />
+          <Tooltip content="Edit load">
+            <Button size="sm" variant="secondary" isIconOnly aria-label="Edit load">
+              <Pencil size={16} />
+            </Button>
+          </Tooltip>
+          <Tooltip content="Delete load">
+            <Button size="sm" variant="danger-soft" isIconOnly aria-label="Delete load">
+              <Trash2 size={16} />
+            </Button>
+          </Tooltip>
+        </Row>
+        <Row>
+          <Button size="sm" variant="tertiary" onClick={() => toast.show({ variant: "success", label: "Load posted", description: "Carriers can see it on the board now." })}>
+            Success toast
+          </Button>
+          <Button size="sm" variant="tertiary" onClick={() => toast.show({ variant: "danger", label: "Couldn't save", description: "Check your connection and try again.", action: { label: "Retry", onClick: () => {} } })}>
+            Error toast
+          </Button>
+          <Button size="sm" variant="tertiary" onClick={() => toast.show({ variant: "warning", label: "Account pending approval" })}>
+            Warning toast
+          </Button>
         </Row>
       </Section>
 
@@ -230,19 +322,32 @@ export function UiKitShowcase() {
         </Row>
       </Section>
 
-      <Section title="Freight cards" note="Same layout as mobile; on desktop the board lays them out in a responsive grid. Whole card links to the load.">
+      <Section title="Freight cards" note="Same facts as the mobile card (route, price, date, weight, volume, truck type, distance, company), laid out for a desktop grid. The whole card links to the load.">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <LoadCard cargo={sampleCargo} showCompanyName trailing={<Button size="sm" variant="ghost" isIconOnly aria-label="Favorite"><Heart size={18} /></Button>} />
+          <LoadCard
+            cargo={sampleCargo}
+            showCompanyName
+            trailing={
+              <Tooltip content="Save to favorites">
+                <Button size="sm" variant="ghost" isIconOnly aria-label="Save to favorites" className="size-9 h-9">
+                  <Heart size={18} />
+                </Button>
+              </Tooltip>
+            }
+          />
           <LoadCard
             cargo={sampleCargoNoPrice}
             footer={
               <>
-                <Separator />
-                <div className="flex items-center justify-between">
+                <div className="flex min-h-10 items-center justify-between">
                   <CargoStatusChip status="in transit" />
                   <div className="flex gap-2">
-                    <Button size="sm" variant="secondary" isIconOnly aria-label="Edit"><Pencil size={16} /></Button>
-                    <Button size="sm" variant="danger-soft" isIconOnly aria-label="Delete" onClick={() => setConfirmOpen(true)}><Trash2 size={16} /></Button>
+                    <Tooltip content="Edit">
+                      <Button size="sm" variant="secondary" isIconOnly aria-label="Edit" className="size-9 h-9"><Pencil size={16} /></Button>
+                    </Tooltip>
+                    <Tooltip content="Delete">
+                      <Button size="sm" variant="danger-soft" isIconOnly aria-label="Delete" className="size-9 h-9" onClick={() => setConfirmOpen(true)}><Trash2 size={16} /></Button>
+                    </Tooltip>
                   </div>
                 </div>
               </>

@@ -1,85 +1,114 @@
 "use client";
 
-import { Crosshair, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { surfaceVariants } from "@/components/ui/surface";
 import { isAccountApproved } from "@/helpers/utils/account-status";
 import { cn } from "@/helpers/utils/cn";
 import { formatPlaceName, getCargoAgeDate, getCargoLocations, getCompanyHref, parsePrice } from "@/helpers/utils/cargo-format";
 import { useAuthStore } from "@/store/auth.store";
-import { AgeBadge, CapacityFacts, DateBadge, PriceTag, RouteLine } from "./cargo-facts";
+import { CargoTags, CompanyFooter, PostedAge, Price, RouteTimeline, SpecGrid, useCapacitySpecs } from "./cargo-facts";
 import { CompanyLockedNotice } from "./company-locked-notice";
 
 interface LoadCardProps {
   cargo: Cargo;
   showCompanyName?: boolean;
-  // Extra rows under the facts, e.g. My Shipments' status and actions
+  // Replaces the company footer, e.g. My Shipments' status and actions
   footer?: ReactNode;
-  // A small action at the right end of the facts row, e.g. Favorites' heart
+  // Action at the right end of the footer, e.g. Favorites' heart
   trailing?: ReactNode;
   className?: string;
 }
 
-// A load on the Board (load-board components/load-card.tsx). Same layout as
-// mobile; on web the whole card is a link (stretched over the card) with a
-// hover state, and the company name stays a separate link on top of it.
+export const cardShell =
+  "group relative flex h-full flex-col gap-4 rounded-3xl border border-border/60 bg-surface p-5 shadow-surface transition-[box-shadow,border-color,translate] duration-(--duration-normal) ease-out";
+
+// A load on the Board. Same information as load-board's LoadCard, laid out
+// for a desktop grid: tags + age, route timeline with price, a spec strip,
+// then the posting company. The whole card links to the load (stretched link).
 export function LoadCard({ cargo, showCompanyName, footer, trailing, className }: LoadCardProps) {
   const { t } = useTranslation();
   const { pickUp, delivery } = getCargoLocations(cargo);
   const isApproved = useAuthStore((s) => isAccountApproved(s.user));
+  const specs = useCapacitySpecs({ dateLabel: t("load.pickUp"), date: cargo.pickUpDate, weight: cargo.weight, volume: cargo.volume });
 
   return (
-    <article className={cn(surfaceVariants({ interactive: true }), "relative flex w-full flex-col gap-6", className)}>
-      <div className="flex gap-6">
-        <AgeBadge iso={getCargoAgeDate(cargo)} />
-        <RouteLine
-          fromIcon={<Crosshair size={20} aria-hidden />}
-          toIcon={<MapPin size={20} aria-hidden />}
-          from={
-            <Link href={`/freight/${cargo.id}`} className="outline-none after:absolute after:inset-0 after:rounded-3xl after:content-['']">
-              {formatPlaceName(pickUp)}
-            </Link>
-          }
-          to={<span className="block truncate">{formatPlaceName(delivery)}</span>}
-        />
-        <PriceTag price={parsePrice(cargo.price)} />
+    <article
+      className={cn(
+        cardShell,
+        "hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover focus-within:border-accent/60",
+        className,
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <CargoTags truckType={cargo.truckType} shipmentType={cargo.shipmentType} />
+        <PostedAge iso={getCargoAgeDate(cargo)} className="pt-0.5" />
       </div>
-      <div className="flex gap-6">
-        <DateBadge iso={cargo.pickUpDate} />
+
+      <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1">
-          <CapacityFacts volume={cargo.volume} weight={cargo.weight} truckType={cargo.truckType} distanceKm={cargo.distance} />
-          {/* Unapproved accounts don't get the company from the API: say why */}
-          {showCompanyName && !cargo.company && !isApproved && <CompanyLockedNotice />}
-          {showCompanyName && cargo.company && (
-            <Link
-              href={getCompanyHref(cargo.company, cargo.id)}
-              className="relative z-10 mt-3 inline-block max-w-full truncate font-bold text-accent hover:underline"
-            >
-              {cargo.company.companyName || t("load.viewCompany")}
-            </Link>
-          )}
+          <RouteTimeline
+            from={
+              <Link
+                href={`/freight/${cargo.id}`}
+                className="block truncate outline-none after:absolute after:inset-0 after:rounded-3xl after:content-['']"
+              >
+                {formatPlaceName(pickUp)}
+              </Link>
+            }
+            to={<span className="block truncate">{formatPlaceName(delivery)}</span>}
+            distanceKm={cargo.distance}
+          />
         </div>
-        {trailing && <div className="relative z-10 self-end">{trailing}</div>}
+        <Price price={parsePrice(cargo.price)} />
       </div>
-      {footer && <div className="relative z-10 -mt-3 flex flex-col gap-3">{footer}</div>}
+
+      <SpecGrid items={specs} />
+
+      <div className="mt-auto flex flex-col gap-3 border-t border-border/70 pt-3">
+        {footer ?? (
+          <>
+            {showCompanyName && !cargo.company && !isApproved ? (
+              <div className="flex min-h-10 items-center justify-between">
+                <CompanyLockedNotice />
+                {trailing && <div className="relative z-10">{trailing}</div>}
+              </div>
+            ) : (
+              <CompanyFooter
+                name={showCompanyName ? cargo.company?.companyName || t("load.viewCompany") : undefined}
+                href={showCompanyName && cargo.company ? getCompanyHref(cargo.company, cargo.id) : undefined}
+              >
+                {trailing}
+              </CompanyFooter>
+            )}
+          </>
+        )}
+      </div>
     </article>
   );
 }
 
 export function LoadCardSkeleton() {
+  const bar = "animate-pulse rounded-md bg-muted/20";
   return (
-    <div className="flex flex-col gap-6 rounded-3xl bg-surface p-4 shadow-surface" aria-hidden>
-      <div className="flex gap-6">
-        <div className="size-10 animate-pulse rounded-lg bg-muted/30" />
-        <div className="flex flex-1 flex-col gap-4">
-          <div className="h-4 w-3/4 animate-pulse rounded bg-muted/30" />
-          <div className="h-4 w-2/3 animate-pulse rounded bg-muted/30" />
-        </div>
-        <div className="h-4 w-12 animate-pulse rounded bg-muted/30" />
+    <div className={cn(cardShell, "hover:translate-y-0")} aria-hidden>
+      <div className="flex justify-between">
+        <div className={cn(bar, "h-5 w-24")} />
+        <div className={cn(bar, "h-4 w-14")} />
       </div>
-      <div className="h-3 w-1/2 animate-pulse rounded bg-muted/30" />
+      <div className="flex gap-4">
+        <div className="flex flex-1 flex-col gap-3">
+          <div className={cn(bar, "h-5 w-3/4")} />
+          <div className={cn(bar, "h-3 w-16")} />
+          <div className={cn(bar, "h-5 w-2/3")} />
+        </div>
+        <div className={cn(bar, "h-7 w-20")} />
+      </div>
+      <div className={cn(bar, "h-14 w-full rounded-2xl")} />
+      <div className="mt-auto flex items-center gap-3 border-t border-border/70 pt-3">
+        <div className={cn(bar, "size-8 rounded-full")} />
+        <div className={cn(bar, "h-4 w-32")} />
+      </div>
     </div>
   );
 }

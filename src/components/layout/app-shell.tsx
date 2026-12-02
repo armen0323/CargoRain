@@ -89,7 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-accent" : "text-muted")}
+              className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-accent-strong" : "text-muted")}
             >
               <item.icon size={22} aria-hidden />
               {t(item.labelKey)}
@@ -108,7 +108,7 @@ function SidebarLink({ item, label, active }: { item: NavItem; label: string; ac
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors duration-(--duration-fast)",
-        active ? "bg-accent-soft text-accent-soft-foreground" : "text-muted hover:bg-default-soft hover:text-foreground",
+        active ? "bg-accent-soft text-accent-strong" : "text-muted hover:bg-default-soft hover:text-foreground",
       )}
     >
       <item.icon size={18} aria-hidden />

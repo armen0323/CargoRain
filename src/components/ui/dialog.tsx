@@ -58,7 +58,7 @@ export function Dialog({
       }}
       className={cn(
         "m-auto w-[calc(100%-2.5rem)] rounded-3xl bg-overlay p-5 text-overlay-foreground shadow-overlay",
-        "backdrop:backdrop-blur-[2px]",
+        "backdrop:backdrop-blur-[2px] open:animate-dialog-in",
         SIZES[size],
         className,
       )}

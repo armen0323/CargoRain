@@ -42,9 +42,10 @@ export function TextArea({ className, variant, ...props }: TextAreaProps) {
   return <textarea className={fieldVariants({ variant, className: cn("min-h-24 py-3", className) })} {...props} />;
 }
 
-type SelectProps = ComponentProps<"select"> & { variant?: "primary" | "secondary" };
-// Native <select> styled as a field (mobile: heroui Select / native picker)
-export function Select({ className, variant, children, ...props }: SelectProps) {
+type NativeSelectProps = ComponentProps<"select"> & { variant?: "primary" | "secondary" };
+// Native <select> styled as a field. Prefer `Select` (custom listbox); this one
+// is for very long lists or places where the OS picker is better (mobile web)
+export function NativeSelect({ className, variant, children, ...props }: NativeSelectProps) {
   return (
     <div className="relative">
       <select className={fieldVariants({ variant, className: cn("appearance-none pr-10", className) })} {...props}>

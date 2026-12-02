@@ -27,7 +27,7 @@ export const chipVariants = tv({
     { variant: "soft", color: "success", className: "bg-success-soft text-success-soft-foreground" },
     { variant: "soft", color: "warning", className: "bg-warning-soft text-warning-soft-foreground" },
     { variant: "soft", color: "danger", className: "bg-danger-soft text-danger-soft-foreground" },
-    { variant: ["secondary", "tertiary"], color: "accent", className: "text-accent" },
+    { variant: ["secondary", "tertiary"], color: "accent", className: "text-accent-strong" },
     { variant: ["secondary", "tertiary"], color: "default", className: "text-default-foreground" },
     { variant: ["secondary", "tertiary"], color: "success", className: "text-success" },
     { variant: ["secondary", "tertiary"], color: "warning", className: "text-warning" },

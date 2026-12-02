@@ -41,6 +41,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-soft-foreground: var(--accent-soft-foreground);
   --color-accent-soft-hover: var(--accent-soft-hover);
+  --color-accent-strong: var(--accent-strong);
 
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
@@ -105,7 +106,35 @@
   --shadow-surface: var(--surface-shadow);
   --shadow-overlay: var(--overlay-shadow);
   --shadow-field: var(--field-shadow);
+  --shadow-popover: var(--popover-shadow);
+  --shadow-card-hover: var(--card-hover-shadow);
+
+  /* Animations (individual `translate`/`scale` so they don't fight inline transforms) */
+  --animate-popover-in: popover-in var(--duration-normal) var(--ease-out);
+  --animate-toast-in: toast-in var(--duration-slow) var(--ease-out);
+  --animate-dialog-in: dialog-in var(--duration-normal) var(--ease-out);
 
   /* Motion */
   --ease-out: var(--ease-out);
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.98;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+    scale: 0.96;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
 }

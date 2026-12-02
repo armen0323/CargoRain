@@ -14,6 +14,9 @@
   --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
   --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
   --accent-soft-foreground: color-mix(in oklab, var(--accent) 80%, var(--foreground) 20%);
+  /* Accent as text: skins with a light accent (mint, sky, lavender) fail contrast
+     on white, so text uses the accent pulled toward the foreground. Web-only. */
+  --accent-strong: color-mix(in oklab, var(--accent) 62%, var(--foreground) 38%);
   --accent-soft-hover: color-mix(in oklab, var(--accent) 20%, transparent);
   --success-hover: color-mix(in oklab, var(--success) 90%, var(--success-foreground) 10%);
   --success-soft: color-mix(in oklab, var(--success) 15%, transparent);
@@ -32,4 +35,22 @@
   --border-secondary: color-mix(in oklab, var(--surface) 78%, var(--surface-foreground) 22%);
   --border-tertiary: color-mix(in oklab, var(--surface) 66%, var(--surface-foreground) 34%);
   --separator-secondary: color-mix(in oklab, var(--surface) 85%, var(--surface-foreground) 15%);
+}
+
+/*
+ * Web elevation for floating panels and hovered cards. heroui-native's
+ * overlay shadow is very soft (on a phone the sheet covers the screen); on a
+ * desktop a dropdown needs to lift clearly off the page.
+ */
+:root {
+  --popover-shadow:
+    0 16px 40px -12px rgba(15, 23, 42, 0.22), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  --card-hover-shadow:
+    0 12px 28px -12px rgba(15, 23, 42, 0.18), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+}
+[data-theme$="dark"] {
+  --popover-shadow:
+    0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  --card-hover-shadow:
+    0 12px 28px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
 }
