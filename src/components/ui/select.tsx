@@ -35,19 +35,7 @@ interface SelectProps<T extends string> {
 // Custom listbox select (mobile: heroui Select in a bottom sheet). Looks like
 // a field; the open list is a themed popover with check marks, hover/active
 // rows and full keyboard support (arrows, Home/End, Enter, Esc, type-ahead).
-export function Select<T extends string>({
-  options,
-  value,
-  onChange,
-  placeholder = "Select…",
-  variant,
-  size = "md",
-  disabled,
-  name,
-  id,
-  className,
-  ...aria
-}: SelectProps<T>) {
+export function Select<T extends string>({ options, value, onChange, placeholder = "Select…", variant, size = "md", disabled, name, id, className, ...aria }: SelectProps<T>) {
   const listId = useId();
   const { isOpen, setIsOpen, triggerRef, panelRef, position } = usePopover<HTMLButtonElement>();
   const selectedIndex = options.findIndex((o) => o.value === value);
@@ -144,12 +132,7 @@ export function Select<T extends string>({
         onKeyDown={onKeyDown}
         className={fieldVariants({
           variant,
-          className: cn(
-            "flex cursor-pointer items-center gap-2 text-left",
-            size === "sm" && "min-h-10 text-sm",
-            isOpen && "ring-2 ring-focus",
-            className,
-          ),
+          className: cn("flex cursor-pointer items-center gap-2 text-left", size === "sm" && "min-h-10 text-sm", isOpen && "ring-2 ring-focus", className),
         })}
       >
         {selected?.icon && <span className="shrink-0 text-muted">{selected.icon}</span>}

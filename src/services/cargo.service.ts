@@ -24,9 +24,7 @@ class CargoService {
 
   async getCargo(id: string): Promise<CargoDetails> {
     try {
-      const response = await api.get<{ cargo: CargoDetails }>(
-        `${EndpointsEnum.cargo}/${id}`,
-      );
+      const response = await api.get<{ cargo: CargoDetails }>(`${EndpointsEnum.cargo}/${id}`);
       return response.data.cargo;
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -41,23 +39,16 @@ class CargoService {
       await (isFavorite ? api.post(url) : api.delete(url));
     } catch (error) {
       const apiError = toApiError(error) as ApiError;
-      const alreadyDone = isFavorite
-        ? apiError?.status === 409
-        : apiError?.status === 404;
+      const alreadyDone = isFavorite ? apiError?.status === 409 : apiError?.status === 404;
       if (alreadyDone) return;
       return Promise.reject(apiError);
     }
   }
 
   // GET /cargo/favorites: the caller's favorite loads, board-shaped plus `status`
-  async getFavorites(
-    params: FavoriteCargosParams,
-  ): Promise<PaginatedResponse<FavoriteCargo>> {
+  async getFavorites(params: FavoriteCargosParams): Promise<PaginatedResponse<FavoriteCargo>> {
     try {
-      const response = await api.get<PaginatedResponse<FavoriteCargo>>(
-        EndpointsEnum.cargoFavorites,
-        { params },
-      );
+      const response = await api.get<PaginatedResponse<FavoriteCargo>>(EndpointsEnum.cargoFavorites, { params });
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -65,14 +56,9 @@ class CargoService {
   }
 
   // The signed-in company's own loads, every status unless `status` is given
-  async getMyCargos(
-    params: MyCargosParams,
-  ): Promise<PaginatedResponse<MyCargo>> {
+  async getMyCargos(params: MyCargosParams): Promise<PaginatedResponse<MyCargo>> {
     try {
-      const response = await api.get<PaginatedResponse<MyCargo>>(
-        EndpointsEnum.myCargos,
-        { params },
-      );
+      const response = await api.get<PaginatedResponse<MyCargo>>(EndpointsEnum.myCargos, { params });
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -82,9 +68,7 @@ class CargoService {
   // Only the owner or the attached carrier may; the server checks the transition
   async setStatus(id: string, status: CargoStatus): Promise<void> {
     try {
-      await api.patch(
-        `${EndpointsEnum.cargoSetStatus}/${id}/${encodeURIComponent(status)}`,
-      );
+      await api.patch(`${EndpointsEnum.cargoSetStatus}/${id}/${encodeURIComponent(status)}`);
     } catch (error) {
       return Promise.reject(toApiError(error));
     }
@@ -99,14 +83,9 @@ class CargoService {
     }
   }
 
-  async getBoard(
-    params: CargoBoardFilters & { sort: BoardSort; page: number; limit: number },
-  ): Promise<PaginatedResponse<Cargo>> {
+  async getBoard(params: CargoBoardFilters & { sort: BoardSort; page: number; limit: number }): Promise<PaginatedResponse<Cargo>> {
     try {
-      const response = await api.get<PaginatedResponse<Cargo>>(
-        EndpointsEnum.cargoBoard,
-        { params },
-      );
+      const response = await api.get<PaginatedResponse<Cargo>>(EndpointsEnum.cargoBoard, { params });
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));

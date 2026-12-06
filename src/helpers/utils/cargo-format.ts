@@ -20,19 +20,11 @@ export const getCompanyHref = (company: CargoCompany, cargoId: string) => {
 
 // Straight-line (great-circle) distance; the API doesn't send a route distance yet
 export const getDistanceKm = (a?: CargoLocation, b?: CargoLocation) => {
-  if (
-    typeof a?.lat !== "number" ||
-    typeof a?.lng !== "number" ||
-    typeof b?.lat !== "number" ||
-    typeof b?.lng !== "number"
-  )
-    return undefined;
+  if (typeof a?.lat !== "number" || typeof a?.lng !== "number" || typeof b?.lat !== "number" || typeof b?.lng !== "number") return undefined;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const dLat = toRad(b.lat - a.lat);
   const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)));
 };
 
@@ -47,10 +39,7 @@ export const formatAge = (iso: string, t: TFunction, now: number = Date.now()) =
 };
 
 // When a load's age counts from: its last edit, or its posting if never edited
-export const getCargoAgeDate = (cargo: {
-  createdAt: string;
-  updatedAt?: string | null;
-}) => cargo.updatedAt ?? cargo.createdAt;
+export const getCargoAgeDate = (cargo: { createdAt: string; updatedAt?: string | null }) => cargo.updatedAt ?? cargo.createdAt;
 
 export const formatNumber = (value: number, locale: string) => {
   try {
@@ -69,8 +58,7 @@ export const parsePrice = (price: Cargo["price"]) => {
 };
 
 // Prices are always USD — "$1,500"
-export const formatPrice = (price: number, locale: string) =>
-  `${PRICE_CURRENCY_SYMBOL}${formatNumber(price, locale)}`;
+export const formatPrice = (price: number, locale: string) => `${PRICE_CURRENCY_SYMBOL}${formatNumber(price, locale)}`;
 
 export const formatShortDate = (iso: string, locale: string) => {
   const date = new Date(iso);
@@ -115,7 +103,5 @@ export const formatPlaceName = (
 ) => {
   if (!place) return "—";
   if (!place.settlement) return place.address || "—";
-  return place.countryCode
-    ? `${place.settlement}, ${place.countryCode}`
-    : place.settlement;
+  return place.countryCode ? `${place.settlement}, ${place.countryCode}` : place.settlement;
 };

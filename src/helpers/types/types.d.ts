@@ -26,6 +26,4 @@ interface User {
 }
 
 // For the business account only `{ role: "business" }`; for a member, their own record
-type ProfileAccount =
-  | { role: "business" }
-  | ({ role: MemberRole } & Omit<TeamMember, "role" | "companyId">);
+type ProfileAccount = { role: "business" } | ({ role: MemberRole } & Omit<TeamMember, "role" | "companyId">);

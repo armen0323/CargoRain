@@ -28,7 +28,7 @@ export function CargoStatusChip({ status, onClick }: { status: CargoStatus; onCl
   );
 }
 
-const TRUCK_STATUS_COLOR: Record<TruckStatus, ChipColor> = { active: "success", expired: "default" };
+const TRUCK_STATUS_COLOR: Record<TruckStatus, ChipColor> = { active: "success", cancelled: "danger", freeze: "default" };
 
 export function TruckStatusChip({ status }: { status: TruckStatus }) {
   const { t } = useTranslation();

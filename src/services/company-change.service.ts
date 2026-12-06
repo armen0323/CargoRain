@@ -6,9 +6,7 @@ class CompanyChangeService {
   // null when there's no open request (the API answers 404)
   async getCurrent(): Promise<CompanyChangeRequest | null> {
     try {
-      const response = await api.get<CompanyChangeRequest>(
-        EndpointsEnum.companyChangeRequestCurrent,
-      );
+      const response = await api.get<CompanyChangeRequest>(EndpointsEnum.companyChangeRequestCurrent);
       return response.data;
     } catch (error) {
       const apiError = toApiError(error) as ApiError;
@@ -17,14 +15,9 @@ class CompanyChangeService {
     }
   }
 
-  async create(
-    data: CreateCompanyChangePayload,
-  ): Promise<CompanyChangeRequest> {
+  async create(data: CreateCompanyChangePayload): Promise<CompanyChangeRequest> {
     try {
-      const response = await api.post<CompanyChangeRequest>(
-        EndpointsEnum.companyChangeRequests,
-        data,
-      );
+      const response = await api.post<CompanyChangeRequest>(EndpointsEnum.companyChangeRequests, data);
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));

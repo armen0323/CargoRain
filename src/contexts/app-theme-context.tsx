@@ -1,26 +1,22 @@
 "use client";
 
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useMemo,
-  useSyncExternalStore,
-} from "react";
+import React, { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 
 // Same theme names as the mobile app (uniwind themes). `light`/`dark` are the
 // default skin; the rest are the ported themes in styles/themes.
-export const THEMES = [
-  "light",
-  "dark",
-  "lavender-light",
-  "lavender-dark",
-  "mint-light",
-  "mint-dark",
-  "sky-light",
-  "sky-dark",
-] as const;
+export const THEMES = ["light", "dark", "lavender-light", "lavender-dark", "mint-light", "mint-dark", "sky-light", "sky-dark"] as const;
 export type ThemeName = (typeof THEMES)[number];
+
+// The four skins; each comes in light and dark. `prefix` + "light" | "dark" is
+// the ThemeName. The swatch is the skin's accent, read from its theme file.
+export const THEME_SKINS = [
+  { prefix: "", label: "Default", swatch: "oklch(0.6204 0.195 253.83)" },
+  { prefix: "lavender-", label: "Lavender", swatch: "oklch(77% 0.13 305)" },
+  { prefix: "mint-", label: "Mint", swatch: "oklch(82% 0.12 155)" },
+  { prefix: "sky-", label: "Sky", swatch: "oklch(78% 0.16 225)" },
+] as const;
+export type ThemeSkin = (typeof THEME_SKINS)[number]["prefix"];
+export const getThemeSkin = (theme: ThemeName) => theme.replace(/(light|dark)$/, "") as ThemeSkin;
 
 export const THEME_STORAGE_KEY = "theme";
 export const DEFAULT_THEME: ThemeName = "light";
@@ -44,8 +40,7 @@ const subscribe = (cb: () => void) => {
   listeners.add(cb);
   return () => listeners.delete(cb);
 };
-const getSnapshot = (): ThemeName =>
-  (document.documentElement.getAttribute("data-theme") as ThemeName) ?? DEFAULT_THEME;
+const getSnapshot = (): ThemeName => (document.documentElement.getAttribute("data-theme") as ThemeName) ?? DEFAULT_THEME;
 const getServerSnapshot = (): ThemeName => DEFAULT_THEME;
 
 export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -67,10 +62,7 @@ export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setTheme(next as ThemeName);
   }, [isDark, theme, setTheme]);
 
-  const value = useMemo(
-    () => ({ currentTheme: theme, isLight: !isDark, isDark, setTheme, toggleTheme }),
-    [theme, isDark, setTheme, toggleTheme],
-  );
+  const value = useMemo(() => ({ currentTheme: theme, isLight: !isDark, isDark, setTheme, toggleTheme }), [theme, isDark, setTheme, toggleTheme]);
 
   return <AppThemeContext.Provider value={value}>{children}</AppThemeContext.Provider>;
 };

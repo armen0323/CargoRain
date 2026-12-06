@@ -113,6 +113,7 @@
   --animate-popover-in: popover-in var(--duration-normal) var(--ease-out);
   --animate-toast-in: toast-in var(--duration-slow) var(--ease-out);
   --animate-dialog-in: dialog-in var(--duration-normal) var(--ease-out);
+  --animate-sheet-in: sheet-in var(--duration-slow) var(--ease-out);
 
   /* Motion */
   --ease-out: var(--ease-out);
@@ -136,5 +137,10 @@
   from {
     opacity: 0;
     scale: 0.96;
+  }
+}
+@keyframes sheet-in {
+  from {
+    translate: 0 100%;
   }
 }

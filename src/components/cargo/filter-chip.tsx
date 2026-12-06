@@ -29,12 +29,22 @@ export function FilterChip({ label, isActive, onSelect, onEdit, onRemove, editLa
         {label}
       </button>
       {isActive && onEdit && (
-        <button type="button" onClick={onEdit} aria-label={editLabel} className="flex size-6 items-center justify-center rounded-full bg-accent-foreground/20 hover:bg-accent-foreground/30">
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={editLabel}
+          className="flex size-6 items-center justify-center rounded-full bg-accent-foreground/20 hover:bg-accent-foreground/30"
+        >
           <Pencil size={12} aria-hidden />
         </button>
       )}
       {isActive && onRemove && (
-        <button type="button" onClick={onRemove} aria-label={removeLabel} className="flex size-6 items-center justify-center rounded-full bg-accent-foreground/20 hover:bg-accent-foreground/30">
+        <button
+          type="button"
+          onClick={onRemove}
+          aria-label={removeLabel}
+          className="flex size-6 items-center justify-center rounded-full bg-accent-foreground/20 hover:bg-accent-foreground/30"
+        >
           <X size={14} aria-hidden />
         </button>
       )}

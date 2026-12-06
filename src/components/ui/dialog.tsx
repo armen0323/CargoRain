@@ -1,7 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "@/helpers/utils/cn";
 import { Button } from "./button";
@@ -15,6 +15,8 @@ interface DialogProps {
   footer?: ReactNode;
   // Wider dialogs for forms on desktop
   size?: "sm" | "md" | "lg";
+  // "sheet": a bottom sheet below `sm` (mobile filters / pickers), centered above it
+  variant?: "center" | "sheet";
   // Block closing (e.g. while a request runs)
   isDismissable?: boolean;
   className?: string;
@@ -22,19 +24,16 @@ interface DialogProps {
 
 const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl" };
 
+// Below `sm`: docked to the bottom edge, full width, top corners rounded, slides up
+const SHEET =
+  "max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:max-h-[90dvh] max-sm:rounded-b-none max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:open:animate-sheet-in";
+
+// Lets DialogFooter add the home-indicator inset only when docked to the screen's bottom
+const SheetContext = createContext(false);
+
 // heroui-native Dialog on the native <dialog> element: focus trap, Esc to close,
 // backdrop from --backdrop. Content: overlay bg, radius-3xl, p-5.
-export function Dialog({
-  isOpen,
-  onOpenChange,
-  title,
-  description,
-  children,
-  footer,
-  size = "sm",
-  isDismissable = true,
-  className,
-}: DialogProps) {
+export function Dialog({ isOpen, onOpenChange, title, description, children, footer, size = "sm", variant = "center", isDismissable = true, className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const { t } = useTranslation();
 
@@ -57,30 +56,53 @@ export function Dialog({
         if (event.target === ref.current && isDismissable) onOpenChange(false);
       }}
       className={cn(
-        "m-auto w-[calc(100%-2.5rem)] rounded-3xl bg-overlay p-5 text-overlay-foreground shadow-overlay",
+        // Long content scrolls inside the dialog; DialogFooter stays pinned to its bottom
+        "m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-overlay p-5 text-overlay-foreground shadow-overlay",
         "backdrop:backdrop-blur-[2px] open:animate-dialog-in",
         SIZES[size],
+        variant === "sheet" && SHEET,
         className,
       )}
     >
       {isOpen && (
-        <div className="flex flex-col gap-5">
-          <div className="flex items-start gap-3">
-            <div className="flex flex-1 flex-col gap-1.5">
-              <h2 className="text-lg font-medium text-foreground">{title}</h2>
-              {description && <p className="text-base text-muted">{description}</p>}
+        <SheetContext.Provider value={variant === "sheet"}>
+          <div className="flex flex-col gap-5">
+            {variant === "sheet" && <span aria-hidden className="mx-auto -mt-2 -mb-2 h-1 w-10 rounded-full bg-muted/40 sm:hidden" />}
+            <div className="flex items-start gap-3">
+              <div className="flex flex-1 flex-col gap-1.5">
+                <h2 className="text-lg font-medium text-foreground">{title}</h2>
+                {description && <p className="text-base text-muted">{description}</p>}
+              </div>
+              {isDismissable && (
+                <Button variant="ghost" size="xs" isIconOnly aria-label={t("common.close")} onClick={() => onOpenChange(false)} className="-mt-1 -mr-1">
+                  <X className="size-4" />
+                </Button>
+              )}
             </div>
-            {isDismissable && (
-              <Button variant="ghost" size="sm" isIconOnly aria-label={t("common.close")} onClick={() => onOpenChange(false)} className="-mt-1 -mr-1 size-8 h-8">
-                <X className="size-4" />
-              </Button>
-            )}
+            {children}
+            {footer && <DialogFooter>{footer}</DialogFooter>}
           </div>
-          {children}
-          {footer && <div className="flex justify-end gap-3">{footer}</div>}
-        </div>
+        </SheetContext.Provider>
       )}
     </dialog>
+  );
+}
+
+// A dialog's action row. Pinned to the bottom while the content scrolls, so
+// Save / Apply stay in reach in a long form; stacked full width in a mobile sheet
+export function DialogFooter({ className, children }: { className?: string; children: ReactNode }) {
+  const isSheet = useContext(SheetContext);
+  return (
+    <div
+      className={cn(
+        "sticky -bottom-5 -mx-5 -mb-5 flex flex-col-reverse gap-3 bg-overlay px-5 py-4 sm:flex-row sm:justify-end",
+        isSheet &&
+          "max-sm:-bottom-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:-mb-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))]",
+        className,
+      )}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -90,22 +112,15 @@ interface ConfirmDialogProps {
   title: ReactNode;
   description: ReactNode;
   confirmLabel: ReactNode;
+  // Defaults to "Cancel"; override when "Cancel" is the confirm action itself
+  cancelLabel?: ReactNode;
   onConfirm: () => void;
   isPending?: boolean;
   isDestructive?: boolean;
 }
 
 // Every cancel / delete / block asks first (load-board components/confirm-dialog.tsx)
-export function ConfirmDialog({
-  isOpen,
-  onOpenChange,
-  title,
-  description,
-  confirmLabel,
-  onConfirm,
-  isPending,
-  isDestructive,
-}: ConfirmDialogProps) {
+export function ConfirmDialog({ isOpen, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, isPending, isDestructive }: ConfirmDialogProps) {
   const { t } = useTranslation();
   return (
     <Dialog
@@ -117,7 +132,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="ghost" size="sm" disabled={isPending} onClick={() => onOpenChange(false)}>
-            {t("common.cancel")}
+            {cancelLabel ?? t("common.cancel")}
           </Button>
           <Button variant={isDestructive ? "danger" : "primary"} size="sm" isLoading={isPending} onClick={onConfirm}>
             {confirmLabel}

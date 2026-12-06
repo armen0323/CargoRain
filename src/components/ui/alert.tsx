@@ -23,10 +23,7 @@ interface AlertProps {
 // heroui-native Alert (e.g. the "pending approval" banner on Account)
 export function Alert({ status = "default", title, description, action, className }: AlertProps) {
   return (
-    <div
-      role={status === "danger" || status === "warning" ? "alert" : "status"}
-      className={cn("flex gap-3 rounded-3xl bg-surface p-3 shadow-surface", className)}
-    >
+    <div role={status === "danger" || status === "warning" ? "alert" : "status"} className={cn("flex gap-3 rounded-3xl bg-surface p-3 shadow-surface", className)}>
       <span className="pt-0.5">{STATUS[status].icon}</span>
       <div className="flex flex-1 flex-col gap-0.5">
         <p className={cn("text-base font-medium", STATUS[status].title)}>{title}</p>

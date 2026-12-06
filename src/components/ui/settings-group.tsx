@@ -39,8 +39,11 @@ export function SettingsRow({ icon: Icon, tone, label, value, right, href, onCli
       <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", TONES[tone])}>
         <Icon size={17} aria-hidden />
       </span>
-      <span className={cn("flex-1 truncate text-base font-medium", isDestructive ? "text-danger" : "text-foreground")}>{label}</span>
-      {value != null && <span className="truncate text-sm text-muted">{value}</span>}
+      {/* The value moves under the label when both don't fit (support email on a phone) */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+        <span className={cn("max-w-full truncate text-base font-medium", isDestructive ? "text-danger" : "text-foreground")}>{label}</span>
+        {value != null && <span className="max-w-full truncate text-sm text-muted">{value}</span>}
+      </span>
       {right ?? (isPressable && <ChevronRight size={18} className="text-muted" aria-hidden />)}
     </>
   );
@@ -50,15 +53,23 @@ export function SettingsRow({ icon: Icon, tone, label, value, right, href, onCli
     isDisabled && "pointer-events-none opacity-(--opacity-disabled)",
   );
 
-  if (href && !isDisabled) return <Link href={href} className={classes}>{content}</Link>;
-  if (onClick) return <button type="button" onClick={onClick} disabled={isDisabled} className={classes}>{content}</button>;
+  if (href && !isDisabled)
+    return (
+      <Link href={href} className={classes}>
+        {content}
+      </Link>
+    );
+  if (onClick)
+    return (
+      <button type="button" onClick={onClick} disabled={isDisabled} className={classes}>
+        {content}
+      </button>
+    );
   return <div className={classes}>{content}</div>;
 }
 
 const flatten = (children: ReactNode): ReactNode[] =>
-  Children.toArray(children).flatMap((child) =>
-    isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment ? flatten(child.props.children) : [child],
-  );
+  Children.toArray(children).flatMap((child) => (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment ? flatten(child.props.children) : [child]));
 
 // A titled group of rows in one surface, separated by inset hairlines
 export function SettingsGroup({ title, children }: { title: ReactNode; children: ReactNode }) {

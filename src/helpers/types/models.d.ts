@@ -95,66 +95,115 @@ interface AddCargoPayload {
   pickUpDate: string; // ISO date-time
   volume: number;
   weight: number;
-  truckType:
-    | "Dump"
-    | "Van"
-    | "Box Truck"
-    | "Refrigerated"
-    | "Flatbed"
-    | "Tanker"
-    | "Isoterm";
+  truckType: "Dump" | "Van" | "Box Truck" | "Refrigerated" | "Flatbed" | "Tanker" | "Isoterm";
   price?: number;
   comodity?: string;
   comment?: string;
 }
 
-// POST /truck: a carrier's free truck. The API is not built yet; this is the
-// contract the backend builds from (see TRUCK_API.md). Price is USD like cargo
+// The load types a truck post can take (POST /truck → shipmentType). Wider than a cargo's FTL / LTL
+type TruckShipmentType = "FTL" | "LTL" | "FCL" | "LCL" | "Parcel" | "Bulk" | "Liquid";
+
+// POST /truck: a carrier's free truck. `comodity` is spelled as the API expects
 interface AddTruckPayload {
-  from: PlaceLocation; // where the truck is free
-  destinations?: PlaceLocation[]; // where it wants to go (1–5); left out = any direction
-  availableFrom: string; // calendar date the truck is free from, "YYYY-MM-DD"
+  from: PlaceLocation; // where the truck starts
+  destinations?: PlaceLocation[]; // where it can go (at most 3, in order); left out = any direction
+  departureDate: string; // calendar day it starts driving, "YYYY-MM-DD"
   truckType: AddCargoPayload["truckType"];
-  shipmentType: "FTL" | "LTL"; // FTL = the whole truck is free, LTL = part of it
-  weight: number; // free capacity, kg
-  volume: number; // free capacity, m³
-  price?: number;
+  shipmentType: TruckShipmentType;
+  weight: number; // kg it can take
+  volume: number; // m³ it can take
+  price?: number; // left out = by agreement
+  currency?: string;
+  comodity?: string;
   comment?: string;
 }
 
-// active: on the Carriers board; expired: taken off it some days after availableFrom
-type TruckStatus = "active" | "expired";
+// PUT /truck/{id}: only the fields that change; `destinations: []` = any direction
+type EditTruckPayload = Partial<AddTruckPayload>;
 
-// One point of a truck post: where it is (From) or a destination (To, in `order`)
-interface TruckLocation {
-  type: "From" | "To";
-  order?: number; // To only: 1, 2, … in the order the carrier added them
-  distance?: number | null; // To only: km from the From point
-  place_id: string;
+// active: on the board; cancelled: taken off by the company; freeze: taken off by
+// the daily job (departure passed 30 days after posting)
+type TruckStatus = "active" | "cancelled" | "freeze";
+
+// A truck post's start or destination in a list; place names in the request language
+interface TruckPoint {
   address: string;
   settlement?: string | null;
+  region?: string | null;
+  country?: string | null;
   countryCode?: string | null;
-  lat?: number;
-  lng?: number;
 }
 
-// One truck post in GET /truck/my-trucks (and, with `company`, GET /truck/board).
-// The API isn't built yet: shape per TRUCK_API.md, mocked in features/truck/mock.ts
+// A destination also has the road km from the start (null until computed)
+interface TruckDestination extends TruckPoint {
+  distance?: number | null;
+}
+
+// One truck post in GET /truck/board, /truck/my-trucks, /truck/favorites and
+// /company/{id}/active-trucks. `company` only on the board and favorites,
+// `status` only in my-trucks and favorites
 interface Truck {
   id: string;
-  availableFrom: string; // "YYYY-MM-DD"
+  truckNumber: number;
+  shipmentType: TruckShipmentType;
   truckType: AddCargoPayload["truckType"];
-  shipmentType: "FTL" | "LTL";
+  departureDate: string; // ISO date-time
   weight: number;
   volume: number;
-  price: string | null; // decimal string like cargo ("2500.00")
-  comment?: string | null;
-  status: TruckStatus;
-  createdByMemberId: string | null;
+  price: string | null; // decimal string ("1500.00"); null = by agreement
+  currency: string | null;
   createdAt: string;
-  updatedAt?: string | null;
-  Locations: TruckLocation[];
+  editedAt?: string | null;
+  from: TruckPoint;
+  destinations: TruckDestination[]; // empty = any direction
+  anyDirection: boolean;
   company?: CargoCompany;
+  isPlatformTruck?: boolean;
+  status?: TruckStatus;
+}
+
+// GET /truck/favorites item: whose list it is in and when it was marked
+interface FavoriteTruck extends Truck {
+  addedBy?: { memberId: string | null; fullName: string; role: "business" | "admin" | "dispatcher" };
+  favoritedAt: string;
+}
+
+interface TruckListParams {
+  page: number;
+  limit: number;
+  sort?: "newest" | "oldest" | "price_desc" | "price_asc";
+  status?: TruckStatus;
+  addedBy?: string;
+}
+
+// A point of GET /truck/{id}, with coordinates
+interface TruckDetailsPoint extends TruckPoint {
+  lat: number;
+  lng: number;
+}
+
+// GET /truck/{id}: one post with places, routes, who offers it and its contacts
+interface TruckDetails extends Omit<Truck, "from" | "destinations" | "company" | "status"> {
+  isMine: boolean;
+  isFavorite: boolean;
+  comodity?: string | null;
+  comment?: string | null;
+  from: TruckDetailsPoint;
+  destinations: (TruckDetailsPoint & { route?: { distanceM: number; durationS: number; geometry?: string | null } | null })[];
+  company?: {
+    id: string;
+    companyName: string;
+    companyType?: "carrier" | "combo" | null;
+    phoneNumber?: string | null;
+    businessEmail?: string | null;
+    whatsAppNumber?: string | null;
+    viberNumber?: string | null;
+    country?: string | null;
+    city?: string | null;
+  };
+  postedBy?: { id: string; fullName: string; role: "admin" | "dispatcher"; phoneNumber: string; email: string } | null;
+  rating?: CompanyRating;
 }
 
 // A pickup or delivery point as GET /cargo/board returns it — coordinates may be missing
@@ -199,16 +248,7 @@ interface Cargo {
 // Load status as the API sends it (GET /cargo/my-cargos). `freeze`: still
 // active 30 days after posting with the pickup date passed, so the server
 // took it off the board
-type CargoStatus =
-  | "active"
-  | "covered"
-  | "picked up"
-  | "in transit"
-  | "delivered"
-  | "awaiting payment"
-  | "cancelled"
-  | "completed"
-  | "freeze";
+type CargoStatus = "active" | "covered" | "picked up" | "in transit" | "delivered" | "awaiting payment" | "cancelled" | "completed" | "freeze";
 
 // GET /cargo/my-cargos item: a board item plus `status`, without `company` and
 // `isPlatformLoad` (always the caller's own load)
@@ -231,7 +271,7 @@ interface CompanyReview {
   author?: { id: string | null; companyName: string };
 }
 
-// GET /user/{userId}: another company's public profile. Field spellings
+// GET /company/{companyId}: another company's public profile. Field spellings
 // (`whatssAppNumber`) match the API as-is
 interface CompanyProfile {
   id: string;
@@ -255,11 +295,14 @@ interface CompanyProfile {
   // Customer / combo only (left out for a carrier): the 3 newest, board-shaped
   activeLoads?: Cargo[];
   activeLoadsCount?: number;
+  // Carrier / combo only: the 3 newest active truck posts and how many it has
+  activeTrucks?: Truck[];
+  activeTrucksCount?: number;
   rating?: CompanyRating;
   reviews?: CompanyReview[]; // the 3 newest
 }
 
-// GET /company/search item: a short summary, the rest is in GET /user/{userId}.
+// GET /company/search item: a short summary, the rest is in GET /company/{companyId}.
 // Only approved companies of the types we work with; never our own
 interface CompanySearchResult {
   id: string;
@@ -470,4 +513,22 @@ interface CargoDetails {
   company?: CargoDetailsCompany;
   postedBy?: CargoPostedBy | null;
   review?: { rating: number | null; count: number };
+}
+
+// GET /notification/all item. `data` is free-form (what the notification is about)
+interface AppNotification {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data?: Record<string, unknown> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// GET /app-config: public settings the admins edit; null = not set yet
+interface AppConfig {
+  supportEmail: string | null;
+  legalEntityName: string | null;
+  currencies: { code: string; name: string; symbol: string }[];
 }

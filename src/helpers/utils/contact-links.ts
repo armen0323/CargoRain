@@ -4,11 +4,9 @@ export const VIBER_COLOR = "#7360F2";
 
 export const getPhoneDigits = (phone: string) => phone.replace(/\D/g, "");
 
-export const getPhoneUrl = (phone: string) =>
-  `tel:${phone.replace(/[^\d+]/g, "")}`;
+export const getPhoneUrl = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
-export const getWhatsAppUrl = (phone: string) =>
-  `https://wa.me/${getPhoneDigits(phone)}`;
+export const getWhatsAppUrl = (phone: string) => `https://wa.me/${getPhoneDigits(phone)}`;
 
 export const getViberUrl = (phone: string) =>
   // Viber desktop/web needs the leading "+" encoded (mobile Android did too)

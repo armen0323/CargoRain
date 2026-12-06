@@ -22,10 +22,7 @@ export const defaultFilterValues = (): BoardFilterValues => ({
   volume: [...FILTER_BOUNDS.volume],
 });
 
-const isNarrowed = (
-  range: [number, number],
-  bounds: readonly [number, number],
-) => range[0] > bounds[0] || range[1] < bounds[1];
+const isNarrowed = (range: [number, number], bounds: readonly [number, number]) => range[0] > bounds[0] || range[1] < bounds[1];
 
 // True when the values wouldn't narrow the board at all
 export const isEmptyFilter = (v: BoardFilterValues) =>
@@ -38,12 +35,10 @@ export const isEmptyFilter = (v: BoardFilterValues) =>
   !isNarrowed(v.volume, FILTER_BOUNDS.volume);
 
 // True when every field is still at its default (untouched form)
-export const isDefaultFilter = (v: BoardFilterValues) =>
-  JSON.stringify(v) === JSON.stringify(defaultFilterValues());
+export const isDefaultFilter = (v: BoardFilterValues) => JSON.stringify(v) === JSON.stringify(defaultFilterValues());
 
 // Two filters are the same when they'd send the same query
-export const isSameFilter = (a: BoardFilterValues, b: BoardFilterValues) =>
-  JSON.stringify(toBoardQuery(a)) === JSON.stringify(toBoardQuery(b));
+export const isSameFilter = (a: BoardFilterValues, b: BoardFilterValues) => JSON.stringify(toBoardQuery(a)) === JSON.stringify(toBoardQuery(b));
 
 // Sheet values → GET /cargo/board query params (only what actually narrows)
 export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
@@ -74,8 +69,7 @@ export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
 };
 
 // First part of an address, e.g. "Yerevan, Armenia" → "Yerevan"
-const shortPlace = (place?: PlaceLocation) =>
-  place?.address.split(",")[0].trim();
+const shortPlace = (place?: PlaceLocation) => place?.address.split(",")[0].trim();
 
 // Chip label, e.g. "Yerevan → Moscow · Van · FTL"
 export const getFilterLabel = (v: BoardFilterValues, t: TFunction) => {

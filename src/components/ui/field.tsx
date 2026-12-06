@@ -15,7 +15,8 @@ export const fieldVariants = tv({
     "aria-invalid:ring-2 aria-invalid:ring-danger",
   ],
   variants: {
-    variant: { primary: "", secondary: "bg-default shadow-none" },
+    // ghost: no fill or shadow, for fields grouped inside one surface (Board toolbar)
+    variant: { primary: "", secondary: "bg-default shadow-none", ghost: "min-h-10 border-transparent bg-transparent shadow-none hover:bg-default-soft" },
   },
   defaultVariants: { variant: "primary" },
 });
@@ -71,7 +72,7 @@ export function TextField({ label, description, error, isRequired, className, ch
   const id = useId();
   const hintId = `${id}-hint`;
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div data-slot="field" className={cn("flex flex-col gap-1.5", className)}>
       {label && (
         <Label htmlFor={id}>
           {label}
@@ -83,7 +84,33 @@ export function TextField({ label, description, error, isRequired, className, ch
         "aria-invalid": error ? true : undefined,
         "aria-describedby": error || description ? hintId : undefined,
       })}
-      {error ? <FieldError id={hintId}>{error}</FieldError> : description ? <Description id={hintId}>{description}</Description> : null}
+      {error ? (
+        <FieldError id={hintId} data-slot="hint">
+          {error}
+        </FieldError>
+      ) : description ? (
+        <Description id={hintId} data-slot="hint">
+          {description}
+        </Description>
+      ) : null}
+    </div>
+  );
+}
+
+// Columns follow the space the grid gets, not the screen (container queries):
+// in the narrow sign-up column fields stack, in a wide card they sit side by
+// side. 2 columns from 36rem, so a column (≥ 17.5rem) fits long labels such
+// as "Ընկերության գրանցման համար" and their errors on one line.
+const FORM_GRID_COLUMNS = { 2: "@xl:grid-cols-2", 3: "@xl:grid-cols-2 @3xl:grid-cols-3" } as const;
+
+// Fields side by side (city + postal code, weight + volume). Inputs in a row
+// stay aligned even when a label wraps or a field shows an error: see
+// .form-grid in styles/base.css. Children should be TextFields; give a field
+// `col-span-full` to take a whole row.
+export function FormGrid({ columns = 2, className, ...props }: ComponentProps<"div"> & { columns?: keyof typeof FORM_GRID_COLUMNS }) {
+  return (
+    <div className={cn("@container", className)}>
+      <div className={cn("form-grid grid-cols-1", FORM_GRID_COLUMNS[columns])} {...props} />
     </div>
   );
 }

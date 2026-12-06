@@ -1,4 +1,6 @@
-export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL!;
+// Set in .env.development / .env.local / the host's environment (see .env.example)
+export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "";
+if (!BASE_URL && process.env.NODE_ENV !== "test") console.error("NEXT_PUBLIC_BASE_URL is not set: API requests will fail. See .env.example.");
 
 export const DEFAULT_HEADERS = {
   Accept: "*/*",

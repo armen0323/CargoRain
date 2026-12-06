@@ -12,14 +12,11 @@ export function CompanyLockedNotice() {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="relative z-10 mt-2 inline-flex items-center gap-1.5 text-xs text-muted hover:text-foreground"
-      >
-        <Lock size={13} aria-hidden />
-        {t("load.companyHidden")}
-        <Info size={13} aria-hidden />
+      {/* One line, as on mobile: the text truncates on narrow cards, the full sentence is in the dialog */}
+      <button type="button" onClick={() => setIsOpen(true)} className="relative z-10 flex w-full min-w-0 items-center gap-1.5 text-xs text-muted hover:text-foreground">
+        <Lock size={13} className="shrink-0" aria-hidden />
+        <span className="min-w-0 truncate">{t("load.companyHidden")}</span>
+        <Info size={13} className="shrink-0" aria-hidden />
       </button>
       <Dialog
         isOpen={isOpen}

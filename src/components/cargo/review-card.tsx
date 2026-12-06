@@ -16,7 +16,7 @@ export function ReviewCard({ review, className }: { review: CompanyReview; class
   return (
     <article className={cn(cardShell, "gap-3", className)}>
       <div className="flex items-center gap-3">
-        {author && <Avatar name={author} size="sm" className="size-9 text-xs" />}
+        {author && <Avatar name={author} size="xs" />}
         <div className="flex min-w-0 flex-1 flex-col">
           {author && <p className="truncate text-sm font-semibold">{author}</p>}
           <span className="text-xs text-muted">{now != null && `${formatAge(review.createdAt, t, now)} ${t("common.ago")}`}</span>

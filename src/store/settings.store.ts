@@ -28,8 +28,7 @@ export const useSettingsStore = create<SettingsState>()(
       hasCompletedSetup: false,
 
       onboardingCompleted: false,
-      setNotificationStatus: (notificationStatus) =>
-        set({ notificationStatus }),
+      setNotificationStatus: (notificationStatus) => set({ notificationStatus }),
       completeSetup: () => set({ hasCompletedSetup: true }),
 
       setOnboardingCompleted: (completed) => {

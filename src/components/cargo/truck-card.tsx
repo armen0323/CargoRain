@@ -1,13 +1,18 @@
 "use client";
 
-import { ChevronUp } from "lucide-react";
+import { ChevronUp, Compass, MapPin, Truck as TruckIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { isAccountApproved } from "@/helpers/utils/account-status";
 import { cn } from "@/helpers/utils/cn";
-import { formatPlaceName, getCargoAgeDate, parsePrice } from "@/helpers/utils/cargo-format";
-import { CargoTags, CompanyFooter, PostedAge, Price, RouteTimeline, SpecGrid, useCapacitySpecs } from "./cargo-facts";
+import { formatPlaceName, parsePrice } from "@/helpers/utils/cargo-format";
+import { CompanyLink, PostCardBody, usePostFacts } from "./cargo-facts";
+import { CompanyLockedNotice } from "./company-locked-notice";
 import { cardShell } from "./load-card";
+import { PostRow, usePostRowFacts } from "./post-row";
 import { TruckStatusChip } from "./status-chip";
+import { Tooltip } from "@/components/ui/tooltip";
+import { useAuthStore } from "@/store/auth.store";
 
 interface TruckCardProps {
   truck: Truck;
@@ -17,74 +22,148 @@ interface TruckCardProps {
   className?: string;
 }
 
-// A posted free truck: where it is, where it can go (first destination + "+N"),
-// the day it's free, free capacity and rate. Same structure as LoadCard
+// A posted free truck, laid out as load-board's TruckCard: where it starts,
+// where it can go (first destination + "+N", or any direction), the departure
+// day, what it can take and the rate.
 export function TruckCard({ truck, showCompanyName, showStatus, trailing, className }: TruckCardProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
-  const from = truck.Locations.find((l) => l.type === "From");
-  const destinations = truck.Locations.filter((l) => l.type === "To").sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const distanceKm = destinations.length === 1 ? destinations[0].distance : undefined;
+  const { from, destinations } = truck;
   const moreCount = destinations.length - 1;
-  const isExpired = truck.status === "expired";
-  const specs = useCapacitySpecs({ dateLabel: t("truck.availableFrom"), date: truck.availableFrom, weight: truck.weight, volume: truck.volume });
+  const isOff = truck.status === "cancelled" || truck.status === "freeze";
+  const facts = usePostFacts({
+    volume: truck.volume,
+    weight: truck.weight,
+    truckType: truck.truckType,
+    distanceKm: destinations.length === 1 ? destinations[0].distance : undefined,
+  });
+  const company = showCompanyName && truck.company;
+  const isApproved = useAuthStore((s) => isAccountApproved(s.user));
+  // Unapproved accounts don't get the company from the API: say why, as on loads
+  const isLocked = showCompanyName && !truck.company && !isApproved;
+
+  const to = destinations.length ? (
+    <div className="flex flex-col gap-1">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="truncate">{formatPlaceName(destinations[0])}</span>
+        {moreCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            aria-label={t(expanded ? "truck.hideDestinations" : "truck.showDestinations")}
+            className="relative z-10 inline-flex h-6 shrink-0 items-center rounded-lg bg-accent-soft px-2 text-xs font-semibold text-accent-strong transition-colors hover:bg-accent-soft-hover"
+          >
+            {expanded ? <ChevronUp size={14} aria-hidden /> : `+${moreCount}`}
+          </button>
+        )}
+      </div>
+      {expanded &&
+        destinations.slice(1).map((d, i) => (
+          <span key={`${d.address}-${i}`} className="truncate text-sm text-muted">
+            {formatPlaceName(d)}
+          </span>
+        ))}
+    </div>
+  ) : (
+    <span className="text-muted">{t("truck.anyDirection")}</span>
+  );
+
+  const meta = isLocked ? (
+    <CompanyLockedNotice />
+  ) : company || (showStatus && truck.status) ? (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {company && company.id && <CompanyLink name={company.companyName} href={`/company/${encodeURIComponent(company.id)}`} />}
+      {company && !company.id && <span className="truncate text-base font-semibold text-accent-strong">{company.companyName}</span>}
+      {showStatus && truck.status && <TruckStatusChip status={truck.status} />}
+    </div>
+  ) : undefined;
 
   return (
     <article className={cn(cardShell, "hover:shadow-card-hover", className)}>
-      <div className={cn("flex flex-1 flex-col gap-4", isExpired && "opacity-60")}>
-        <div className="flex items-start justify-between gap-3">
-          <CargoTags truckType={truck.truckType} shipmentType={truck.shipmentType}>
-            {showStatus && <TruckStatusChip status={truck.status} />}
-          </CargoTags>
-          <PostedAge iso={getCargoAgeDate(truck)} className="pt-0.5" />
-        </div>
-
-        <div className="flex items-start gap-4">
-          <div className="min-w-0 flex-1">
-            <RouteTimeline
-              from={<span className="block truncate">{formatPlaceName(from)}</span>}
-              distanceKm={distanceKm}
-              to={
-                destinations.length ? (
-                  <div className="flex flex-col gap-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="truncate">{formatPlaceName(destinations[0])}</span>
-                      {moreCount > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => setExpanded((v) => !v)}
-                          aria-expanded={expanded}
-                          aria-label={t(expanded ? "truck.hideDestinations" : "truck.showDestinations")}
-                          className="inline-flex h-6 shrink-0 items-center rounded-lg bg-accent-soft px-2 text-xs font-semibold text-accent-strong transition-colors hover:bg-accent-soft-hover"
-                        >
-                          {expanded ? <ChevronUp size={14} aria-hidden /> : `+${moreCount}`}
-                        </button>
-                      )}
-                    </div>
-                    {expanded &&
-                      destinations.slice(1).map((d, i) => (
-                        <span key={`${d.place_id}-${i}`} className="truncate text-sm font-medium text-muted">
-                          {formatPlaceName(d)}
-                        </span>
-                      ))}
-                  </div>
-                ) : (
-                  <span className="font-medium text-muted">{t("truck.anyDirection")}</span>
-                )
-              }
-            />
-          </div>
-          <Price price={parsePrice(truck.price)} />
-        </div>
-
-        <SpecGrid items={specs} />
+      <div className={cn(isOff && "opacity-60")}>
+        <PostCardBody
+          ageIso={truck.editedAt ?? truck.createdAt}
+          date={truck.departureDate}
+          dateLabel={t("truck.availableFrom")}
+          fromIcon={TruckIcon}
+          toIcon={destinations.length ? MapPin : Compass}
+          from={<span className="block truncate">{formatPlaceName(from)}</span>}
+          to={to}
+          price={parsePrice(truck.price)}
+          facts={facts}
+          meta={meta}
+          trailing={trailing}
+        />
       </div>
-
-      {(showCompanyName || trailing) && (
-        <div className="mt-auto border-t border-border/70 pt-3">
-          <CompanyFooter name={showCompanyName ? truck.company?.companyName : undefined}>{trailing}</CompanyFooter>
-        </div>
-      )}
     </article>
+  );
+}
+
+// The same truck as a Board row (desktop, inside PostList). Further destinations
+// sit behind "+N" in a tooltip instead of expanding the row.
+export function TruckRow({ truck, showCompanyName, showStatus, trailing }: Omit<TruckCardProps, "className">) {
+  const { t } = useTranslation();
+  const { from, destinations } = truck;
+  const isApproved = useAuthStore((s) => isAccountApproved(s.user));
+  const { capacity, details } = usePostRowFacts({
+    volume: truck.volume,
+    weight: truck.weight,
+    truckType: truck.truckType,
+    distanceKm: destinations.length === 1 ? destinations[0].distance : undefined,
+  });
+  const company = showCompanyName && truck.company;
+
+  const to = destinations.length ? (
+    <div className="flex min-w-0 items-center gap-2">
+      <span className="truncate">{formatPlaceName(destinations[0])}</span>
+      {destinations.length > 1 && (
+        <Tooltip
+          className="relative z-10 shrink-0"
+          content={destinations
+            .slice(1)
+            .map((d) => formatPlaceName(d))
+            .join(" · ")}
+        >
+          <span
+            tabIndex={0}
+            className="inline-flex h-6 items-center rounded-lg bg-accent-soft px-2 text-xs font-semibold text-accent-strong outline-none focus-visible:ring-2 focus-visible:ring-focus"
+          >
+            +{destinations.length - 1}
+          </span>
+        </Tooltip>
+      )}
+    </div>
+  ) : (
+    <span className="text-muted">{t("truck.anyDirection")}</span>
+  );
+
+  const companyCell =
+    showCompanyName && !truck.company && !isApproved ? (
+      <CompanyLockedNotice />
+    ) : company || (showStatus && truck.status) ? (
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {company && company.id && <CompanyLink name={company.companyName} href={`/company/${encodeURIComponent(company.id)}`} />}
+        {company && !company.id && <span className="truncate text-base font-semibold text-accent-strong">{company.companyName}</span>}
+        {showStatus && truck.status && <TruckStatusChip status={truck.status} />}
+      </div>
+    ) : undefined;
+
+  return (
+    <PostRow
+      ageIso={truck.editedAt ?? truck.createdAt}
+      date={truck.departureDate}
+      dateLabel={t("truck.availableFrom")}
+      fromIcon={TruckIcon}
+      toIcon={destinations.length ? MapPin : Compass}
+      from={<span className="block truncate">{formatPlaceName(from)}</span>}
+      to={to}
+      capacity={capacity}
+      details={details}
+      company={companyCell}
+      price={parsePrice(truck.price)}
+      trailing={trailing}
+      isDimmed={truck.status === "cancelled" || truck.status === "freeze"}
+    />
   );
 }

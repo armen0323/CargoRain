@@ -1,9 +1,6 @@
 // Decodes a Google-style encoded polyline into [lng, lat] pairs (GeoJSON order).
 // The geo API encodes with precision 6, so the default factor is 1e6 — not the usual 1e5.
-export const decodePolyline = (
-  encoded: string,
-  precision = 6,
-): [number, number][] => {
+export const decodePolyline = (encoded: string, precision = 6): [number, number][] => {
   const factor = 10 ** precision;
   const coordinates: [number, number][] = [];
   let index = 0;

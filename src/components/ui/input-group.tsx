@@ -7,7 +7,7 @@ import { cn } from "@/helpers/utils/cn";
 import { fieldVariants } from "./field";
 
 type InputGroupProps = ComponentProps<"input"> & {
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary" | "ghost";
   // Icon or text before / after the value, e.g. a search icon or "kg"
   start?: ReactNode;
   end?: ReactNode;
@@ -19,7 +19,10 @@ export function InputGroup({ variant, start, end, className, ...props }: InputGr
     <div
       className={fieldVariants({
         variant,
-        className: cn("flex items-center gap-2 focus-within:ring-2 focus-within:ring-focus has-disabled:opacity-(--opacity-disabled) has-aria-invalid:ring-2 has-aria-invalid:ring-danger", className),
+        className: cn(
+          "flex items-center gap-2 focus-within:ring-2 focus-within:ring-focus has-disabled:opacity-(--opacity-disabled) has-aria-invalid:ring-2 has-aria-invalid:ring-danger",
+          className,
+        ),
       })}
     >
       {start && <span className="flex shrink-0 items-center text-muted">{start}</span>}

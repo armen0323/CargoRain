@@ -1,13 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  clearTokens,
-  getAccessToken,
-  getRefreshToken,
-  saveAccessToken,
-  saveRefreshToken,
-  saveTokens,
-} from "../helpers/utils/auth-tokens";
+import { clearTokens, getAccessToken, getRefreshToken, saveAccessToken, saveRefreshToken, saveTokens } from "../helpers/utils/auth-tokens";
 import { localJSONStorage } from "../helpers/utils/zustant-storage";
 
 interface AuthState {
@@ -18,10 +11,7 @@ interface AuthState {
   rehydrated: boolean;
 
   setRehydrated: (rehydrated: boolean) => void;
-  setTokens: (
-    accessToken: string,
-    refreshToken: string | undefined,
-  ) => Promise<void>;
+  setTokens: (accessToken: string, refreshToken: string | undefined) => Promise<void>;
   setUser: (user: User | null) => Promise<void>;
   setAccessToken: (accessToken: string) => void;
   setRefreshToken: (refreshToken: string) => Promise<void>;

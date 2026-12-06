@@ -36,21 +36,23 @@ export const sampleCargoNoPrice: Cargo = {
 
 export const sampleTruck: Truck = {
   id: "t-1",
-  availableFrom: "2026-12-05",
+  truckNumber: 482193,
+  departureDate: "2026-12-05T00:00:00.000Z",
   truckType: "Flatbed",
   shipmentType: "LTL",
   weight: 12000,
   volume: 60,
   price: "2500.00",
+  currency: "USD",
   status: "active",
-  createdByMemberId: null,
   createdAt: "2026-12-01T11:30:00.000Z",
-  Locations: [
-    { type: "From", place_id: "5", address: "Vanadzor, Armenia", settlement: "Vanadzor", countryCode: "AM" },
-    { type: "To", order: 1, place_id: "6", address: "Batumi, Georgia", settlement: "Batumi", countryCode: "GE", distance: 410 },
-    { type: "To", order: 2, place_id: "7", address: "Trabzon, Turkey", settlement: "Trabzon", countryCode: "TR", distance: 560 },
-    { type: "To", order: 3, place_id: "8", address: "Istanbul, Turkey", settlement: "Istanbul", countryCode: "TR", distance: 1500 },
+  from: { address: "Vanadzor, Armenia", settlement: "Vanadzor", countryCode: "AM" },
+  destinations: [
+    { address: "Batumi, Georgia", settlement: "Batumi", countryCode: "GE", distance: 410 },
+    { address: "Trabzon, Turkey", settlement: "Trabzon", countryCode: "TR", distance: 560 },
+    { address: "Istanbul, Turkey", settlement: "Istanbul", countryCode: "TR", distance: 1500 },
   ],
+  anyDirection: false,
   company: { id: "c-2", companyName: "Sevan Trans" },
 };
 

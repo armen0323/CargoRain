@@ -33,8 +33,7 @@ const refreshApi = create({
 
 // The API localizes its messages via `lang-x` and names Armenian "arm", not "hy"
 const API_LANGUAGES: Record<string, string> = { en: "en", ru: "ru", hy: "arm" };
-const getApiLanguage = () =>
-  API_LANGUAGES[useSettingsStore.getState().locale] ?? "en";
+const getApiLanguage = () => API_LANGUAGES[useSettingsStore.getState().locale] ?? "en";
 
 [api, refreshApi].forEach((instance) =>
   instance.interceptors.request.use((config) => {
@@ -72,11 +71,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     // A 401 from login/refresh means bad credentials or a dead session — never try to refresh it
     const isAuthRequest = AUTH_ENDPOINTS.includes(originalRequest?.url);
-    if (
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !isAuthRequest
-    ) {
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRequest) {
       originalRequest._retry = true;
 
       if (isRefreshing) {
@@ -104,13 +99,9 @@ api.interceptors.response.use(
 
       isRefreshing = true;
       try {
-        const response = await refreshApi.post<AuthTokens>(
-          EndpointsEnum.refreshToken,
-          { refreshToken },
-        );
+        const response = await refreshApi.post<AuthTokens>(EndpointsEnum.refreshToken, { refreshToken });
 
-        const { accessToken: token, refreshToken: newRefreshToken } =
-          response.data;
+        const { accessToken: token, refreshToken: newRefreshToken } = response.data;
         await useAuthStore.getState().setTokens(token, newRefreshToken);
         originalRequest.headers.Authorization = `Bearer ${token}`;
         processQueue(null, token);
@@ -129,10 +120,7 @@ api.interceptors.response.use(
       } finally {
         isRefreshing = false;
       }
-    } else if (
-      error.response?.status === 500 ||
-      error.response?.status === 502
-    ) {
+    } else if (error.response?.status === 500 || error.response?.status === 502) {
       // Handle gracefully (toast, retry, etc.)
     }
     return Promise.reject(error);

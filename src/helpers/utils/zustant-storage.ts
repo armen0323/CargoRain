@@ -9,8 +9,7 @@ const noopStorage: StateStorage = {
   removeItem: () => {},
 };
 
-const getBrowserStorage = (): StateStorage =>
-  typeof window === "undefined" ? noopStorage : window.localStorage;
+const getBrowserStorage = (): StateStorage => (typeof window === "undefined" ? noopStorage : window.localStorage);
 
 export const localJSONStorage = createJSONStorage(getBrowserStorage);
 

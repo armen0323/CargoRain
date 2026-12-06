@@ -25,15 +25,7 @@ export const signupCompanyTypeToApi: Record<SignupCompanyType, CompanyType> = {
 };
 
 // API values for a cargo's truck type (POST /cargo → truckType); labels are i18n keys
-export const TRUCK_TYPES = [
-  "Dump",
-  "Van",
-  "Box Truck",
-  "Refrigerated",
-  "Flatbed",
-  "Tanker",
-  "Isoterm",
-] as const;
+export const TRUCK_TYPES = ["Dump", "Van", "Box Truck", "Refrigerated", "Flatbed", "Tanker", "Isoterm"] as const;
 export type TruckType = (typeof TRUCK_TYPES)[number];
 
 export const truckTypes: SelectOption[] = [
@@ -60,18 +52,7 @@ export const PRICE_CURRENCY_SYMBOL = "$";
 
 // Countries offered at signup (ISO 3166-1 alpha-2, used as the form value).
 // UI labels are `common.countries.<code>` i18n keys; the API gets `countryApiNames`.
-export const COUNTRY_CODES = [
-  "AM",
-  "GE",
-  "RU",
-  "BY",
-  "KZ",
-  "KG",
-  "UZ",
-  "UA",
-  "TR",
-  "IR",
-] as const;
+export const COUNTRY_CODES = ["AM", "GE", "RU", "BY", "KZ", "KG", "UZ", "UA", "TR", "IR"] as const;
 
 export type CountryCode = (typeof COUNTRY_CODES)[number];
 
@@ -119,14 +100,7 @@ export const cargoStatusLabels: Record<CargoStatus, string> = {
 // What the status picker on My Shipments offers: every value PATCH
 // /cargo/set-status accepts. The owner may set the carrier's steps too (picked
 // up → delivered), by choice; the server has the final say on each transition
-export const settableStatuses: CargoStatus[] = [
-  "picked up",
-  "in transit",
-  "delivered",
-  "awaiting payment",
-  "completed",
-  "cancelled",
-];
+export const settableStatuses: CargoStatus[] = ["picked up", "in transit", "delivered", "awaiting payment", "completed", "cancelled"];
 
 // Nothing to change once a load is closed
 export const finalStatuses: CargoStatus[] = ["completed", "cancelled", "freeze"];

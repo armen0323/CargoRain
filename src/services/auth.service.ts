@@ -26,10 +26,7 @@ class AuthService {
   // Verifies the account and signs the user in (returns the same shape as login)
   async verifyOtp(data: VerifyOtpPayload): Promise<LoginResponse> {
     try {
-      const response = await api.post<LoginResponse>(
-        EndpointsEnum.verifyOtp,
-        data,
-      );
+      const response = await api.post<LoginResponse>(EndpointsEnum.verifyOtp, data);
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -39,10 +36,7 @@ class AuthService {
   // Invited member sets their own password; answers with a session like login
   async acceptInvitation(data: AcceptInvitationPayload): Promise<LoginResponse> {
     try {
-      const response = await api.post<LoginResponse>(
-        EndpointsEnum.acceptInvitation,
-        data,
-      );
+      const response = await api.post<LoginResponse>(EndpointsEnum.acceptInvitation, data);
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -87,9 +81,7 @@ class AuthService {
     }
   }
 
-  async verifyForgotOtp(
-    data: VerifyOtpPayload,
-  ): Promise<{ message: string; resetToken: string }> {
+  async verifyForgotOtp(data: VerifyOtpPayload): Promise<{ message: string; resetToken: string }> {
     try {
       const response = await api.post(EndpointsEnum.verifyForgotOtp, data);
       return response.data;
@@ -108,20 +100,14 @@ class AuthService {
   }
 
   // One step, no OTP. Other devices are signed out; this device gets new tokens to store
-  async changePassword(
-    data: ChangePasswordPayload,
-  ): Promise<ChangePasswordResponse> {
+  async changePassword(data: ChangePasswordPayload): Promise<ChangePasswordResponse> {
     try {
-      const response = await api.patch<ChangePasswordResponse>(
-        EndpointsEnum.changePassword,
-        data,
-      );
+      const response = await api.patch<ChangePasswordResponse>(EndpointsEnum.changePassword, data);
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));
     }
   }
-
 }
 
 export const authservice = new AuthService();

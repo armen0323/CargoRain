@@ -6,10 +6,7 @@ import { EndpointsEnum } from "../enums/endpoints.enum";
 class GeoService {
   async search(q: string, limit = 10, signal?: AbortSignal): Promise<GeoPlace[]> {
     try {
-      const response = await api.get<GeoSearchResponse>(
-        EndpointsEnum.geoSearch,
-        { params: { q, limit }, signal },
-      );
+      const response = await api.get<GeoSearchResponse>(EndpointsEnum.geoSearch, { params: { q, limit }, signal });
       return response.data.results ?? [];
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -18,10 +15,7 @@ class GeoService {
 
   async reverse(point: GeoPoint, signal?: AbortSignal): Promise<GeoReverseResponse> {
     try {
-      const response = await api.get<GeoReverseResponse>(
-        EndpointsEnum.geoReverse,
-        { params: point, signal },
-      );
+      const response = await api.get<GeoReverseResponse>(EndpointsEnum.geoReverse, { params: point, signal });
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));
@@ -30,11 +24,7 @@ class GeoService {
 
   async route(from: GeoPoint, to: GeoPoint, signal?: AbortSignal): Promise<GeoRoute> {
     try {
-      const response = await api.post<GeoRoute>(
-        EndpointsEnum.geoRoute,
-        { from, to },
-        { signal },
-      );
+      const response = await api.post<GeoRoute>(EndpointsEnum.geoRoute, { from, to }, { signal });
       return response.data;
     } catch (error) {
       return Promise.reject(toApiError(error));

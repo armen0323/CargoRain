@@ -22,12 +22,8 @@ const positiveNumber = (requiredKey: string) =>
 
 // Messages are i18n keys — render them with t(error.message)
 export const cargoSchema = z.object({
-  pickUp: placeSchema
-    .optional()
-    .refine(Boolean, { message: "load.pickupRequired" }),
-  delivery: placeSchema
-    .optional()
-    .refine(Boolean, { message: "load.deliveryRequired" }),
+  pickUp: placeSchema.optional().refine(Boolean, { message: "load.pickupRequired" }),
+  delivery: placeSchema.optional().refine(Boolean, { message: "load.deliveryRequired" }),
   pickUpDate: z.date({ message: "load.pickUpDateRequired" }),
   truckType: z.enum(TRUCK_TYPES, { message: "load.truckTypeRequired" }),
   shipmentType: z.enum(SHIPMENT_TYPES, {
@@ -93,13 +89,10 @@ const toFormPlace = (point: CargoDetailsPoint | null) =>
       }
     : undefined;
 
-const pick = <T extends string>(list: readonly T[], value?: string | null) =>
-  list.includes(value as T) ? (value as T) : undefined;
+const pick = <T extends string>(list: readonly T[], value?: string | null) => (list.includes(value as T) ? (value as T) : undefined);
 
 // Fills the edit form from a load's details
-export const cargoDetailsToFormValues = (
-  cargo: CargoDetails,
-): DefaultValues<CargoFormValues> => {
+export const cargoDetailsToFormValues = (cargo: CargoDetails): DefaultValues<CargoFormValues> => {
   const price = parsePrice(cargo.price);
   return {
     pickUp: toFormPlace(cargo.pickUp),
@@ -115,38 +108,28 @@ export const cargoDetailsToFormValues = (
   };
 };
 
-const samePlace = (a?: PlaceLocation, b?: PlaceLocation) =>
-  !!a && !!b && a.lat === b.lat && a.lng === b.lng && a.address === b.address;
+const samePlace = (a?: PlaceLocation, b?: PlaceLocation) => !!a && !!b && a.lat === b.lat && a.lng === b.lng && a.address === b.address;
 
 // PUT /cargo/{id} body: only the fields that changed (the API keeps the rest).
 // A cleared comment / commodity is sent as "" so it clears on the server too.
 // A cleared price is sent as 0: the API can't null a price, and 0 reads as
 // "no price" (negotiable) everywhere it's shown
-export const toEditCargoPayload = (
-  values: CargoFormValues,
-  initial: DefaultValues<CargoFormValues>,
-): EditCargoPayload => {
+export const toEditCargoPayload = (values: CargoFormValues, initial: DefaultValues<CargoFormValues>): EditCargoPayload => {
   const next = toAddCargoPayload(values);
   const payload: EditCargoPayload = {};
   const text = (value?: string) => value?.trim() ?? "";
 
-  if (!samePlace(next.pickUp, initial.pickUp as PlaceLocation | undefined))
-    payload.pickUp = next.pickUp;
-  if (!samePlace(next.delivery, initial.delivery as PlaceLocation | undefined))
-    payload.delivery = next.delivery;
-  if (next.pickUpDate !== (initial.pickUpDate as Date | undefined)?.toISOString())
-    payload.pickUpDate = next.pickUpDate;
+  if (!samePlace(next.pickUp, initial.pickUp as PlaceLocation | undefined)) payload.pickUp = next.pickUp;
+  if (!samePlace(next.delivery, initial.delivery as PlaceLocation | undefined)) payload.delivery = next.delivery;
+  if (next.pickUpDate !== (initial.pickUpDate as Date | undefined)?.toISOString()) payload.pickUpDate = next.pickUpDate;
   if (next.truckType !== initial.truckType) payload.truckType = next.truckType;
-  if (next.shipmentType !== initial.shipmentType)
-    payload.shipmentType = next.shipmentType;
+  if (next.shipmentType !== initial.shipmentType) payload.shipmentType = next.shipmentType;
   if (next.weight !== toNumber(text(initial.weight))) payload.weight = next.weight;
   if (next.volume !== toNumber(text(initial.volume))) payload.volume = next.volume;
   const initialPrice = text(initial.price) ? toNumber(text(initial.price)) : 0;
   if ((next.price ?? 0) !== initialPrice) payload.price = next.price ?? 0;
-  if (text(values.comodity) !== text(initial.comodity))
-    payload.comodity = text(values.comodity);
-  if (text(values.comment) !== text(initial.comment))
-    payload.comment = text(values.comment);
+  if (text(values.comodity) !== text(initial.comodity)) payload.comodity = text(values.comodity);
+  if (text(values.comment) !== text(initial.comment)) payload.comment = text(values.comment);
   return payload;
 };
 

@@ -45,8 +45,8 @@ src/
 │   ├── layout.tsx            root: fonts, theme script, <Providers>
 │   ├── page.tsx              "/"   (mobile: app/index.tsx)
 │   ├── globals.css           Tailwind + theme tokens
-│   ├── (public)/ (auth)/ (tabs)/ (activity)/ (company)/
-│   └── (freight)/ (profile)/ (subscription)/ (modal)/
+│   ├── (public)/ (auth)/     open pages / sign-in flow (GuestGuard)
+│   └── (app)/                signed-in: (tabs) (activity) (company) (freight) (profile) (subscription)
 ├── components/               shared UI (mobile: src/components)
 │   ├── ui/                   design-system kit (Button, Card, Chip, Dialog, fields…)
 │   ├── cargo/                freight components (LoadCard, TruckCard, status chips…)
@@ -75,54 +75,62 @@ repo (`src/services/cargo.service.ts` is the same file in both).
 ## Routes — mapping to load-board
 
 Route groups `(name)` don't appear in the URL, in Expo Router or in Next.js, so the URLs are the
-same as the mobile deep links.
+same as the mobile deep links. Three top-level groups decide who may open a page and which frame
+it gets:
 
-| Web route (`src/app/…`)                       | URL                    | load-board screen (`src/app/…`)        |
-| --------------------------------------------- | ---------------------- | -------------------------------------- |
-| `page.tsx`                                    | `/`                    | `index.tsx` (welcome slides)           |
-| `(public)/onboarding`                         | `/onboarding`          | `(public)/onboarding.tsx`              |
-| `(public)/preferences`                        | `/preferences`         | `(public)/preferences.tsx`             |
-| `(auth)/login`                                | `/login`               | `(auth)/login.tsx`                     |
-| `(auth)/signup`                               | `/signup`              | `(auth)/signup.tsx`                    |
-| `(auth)/activate-account`                     | `/activate-account`    | `(auth)/activate-account.tsx`          |
-| `(auth)/forgot-password`                      | `/forgot-password`     | `(auth)/forgot-password.tsx`           |
-| `(auth)/verify-otp`                           | `/verify-otp`          | `(auth)/verify-otp.tsx`                |
-| `(auth)/email-verification`                   | `/email-verification`  | `(auth)/email-verification.tsx`        |
-| `(auth)/create-new-password`                  | `/create-new-password` | `(auth)/create-new-password.tsx`       |
-| `(auth)/change-password`                      | `/change-password`     | `(auth)/change-password.tsx`           |
-| `(tabs)/layout.tsx`                           | —                      | `(tabs)/_layout.tsx` (tab bar)         |
-| `(tabs)/board`                                | `/board`               | `(tabs)/board.tsx`                     |
-| `(tabs)/my-shipments`                         | `/my-shipments`        | `(tabs)/my-shipments.tsx`              |
-| `(tabs)/account`                              | `/account`             | `(tabs)/account.tsx`                   |
-| `(tabs)/more`                                 | `/more`                | `(tabs)/more.tsx`                      |
-| `(activity)/favorites`                        | `/favorites`           | `(activity)/favorites.tsx`             |
-| `(activity)/favorite-companies`               | `/favorite-companies`  | `(activity)/favorite-companies.tsx`    |
-| `(activity)/map`                              | `/map`                 | `(activity)/map.tsx`                   |
-| `(activity)/search-company`                   | `/search-company`      | `(activity)/search-company.tsx`        |
-| `(activity)/blocked-companies`                | `/blocked-companies`   | `(activity)/blocked-companies.tsx`     |
-| `(activity)/notifications`                    | `/notifications`       | `(activity)/notifications.tsx`         |
-| `(company)/company/[id]`                      | `/company/:id`         | `(company)/company/[id].tsx`           |
-| `(company)/company/loads`                     | `/company/loads`       | `(company)/company/loads.tsx`          |
-| `(company)/company/reviews`                   | `/company/reviews`     | `(company)/company/reviews.tsx`        |
-| `(freight)/freight/[id]`                      | `/freight/:id`         | `(freight)/freight/[id].tsx`           |
-| `(freight)/freight/add-freight`               | `/freight/add-freight` | `(freight)/freight/add-freight.tsx`    |
-| `(freight)/freight/edit-freight`              | `/freight/edit-freight`| `(freight)/freight/edit-freight.tsx`   |
-| `(freight)/freight/pick-location`             | `/freight/pick-location`| `(freight)/freight/pick-location.tsx` |
-| `(freight)/truck/add-truck`                   | `/truck/add-truck`     | `(freight)/truck/add-truck.tsx`        |
-| `(profile)/account-info`                      | `/account-info`        | `(profile)/account-info.tsx`           |
-| `(profile)/legal/[key]`                       | `/legal/{terms,privacy,about}` | `(profile)/legal/[key].tsx`    |
-| `(profile)/team`                              | `/team`                | `(profile)/team/index.tsx`             |
-| `(profile)/team/invite`                       | `/team/invite`         | `(profile)/team/invite.tsx`            |
-| `(profile)/team/[id]`                         | `/team/:id`            | `(profile)/team/[id].tsx`              |
-| `(subscription)/paywall`                      | `/paywall`             | `(subscription)/paywall.tsx`           |
-| `(subscription)/subscription-status`          | `/subscription-status` | `(subscription)/subscription-status.tsx` |
-| `(modal)/filters`                             | `/filters`             | `(modal)/filters.tsx` (page sheet)     |
+| Group | Layout | Who |
+| --- | --- | --- |
+| `(public)` | slim header (logo, language, theme) | everyone: onboarding, preferences, legal |
+| `(auth)` | split screen: welcome slides on the left, the form on the right; `GuestGuard` | signed-out users; a signed-in user goes to `?next=` or `/board` |
+| `(app)` | `AppShell` (sidebar from `lg`, bottom tabs below); `AuthGuard` + session-expired watcher | signed-in users; a guest goes to `/login?next=…` |
+
+Tokens live in localStorage, so both guards run in the browser and wait for the auth store to
+rehydrate. Every layout wraps its pages in `<Suspense>`, so pages can read `useSearchParams` /
+`useParams` directly.
+
+| Web route (`src/app/…`) | URL | load-board screen (`src/app/…`) | Status |
+| --- | --- | --- | --- |
+| `page.tsx` | `/` | `index.tsx` (welcome slides) | ✅ |
+| `(public)/onboarding` | `/onboarding` | `(public)/onboarding.tsx` | ✅ |
+| `(public)/preferences` | `/preferences` | `(public)/preferences.tsx` | ✅ browser notifications instead of push |
+| `(public)/legal/[key]` | `/legal/{terms,privacy,about}` | `(profile)/legal/[key].tsx` | ✅ public: sign-up links to it |
+| `(auth)/login` | `/login` | `(auth)/login.tsx` | ✅ |
+| `(auth)/signup` | `/signup` | `(auth)/signup.tsx` | ✅ 3 steps |
+| `(auth)/activate-account` | `/activate-account` | `(auth)/activate-account.tsx` | ✅ |
+| `(auth)/forgot-password` | `/forgot-password` | `(auth)/forgot-password.tsx` | ✅ |
+| `(auth)/verify-otp` | `/verify-otp` | `(auth)/verify-otp.tsx` | ✅ |
+| `(auth)/email-verification` | `/email-verification` | `(auth)/email-verification.tsx` | ✅ |
+| `(auth)/create-new-password` | `/create-new-password` | `(auth)/create-new-password.tsx` | ✅ |
+| `(app)/(tabs)/board` | `/board` | `(tabs)/board.tsx` | ✅ filters open in a `Dialog` (mobile: `(modal)/filters` sheet) |
+| `(app)/(tabs)/my-shipments` | `/my-shipments` | `(tabs)/my-shipments.tsx` | ✅ loads in a `Table` + `Pagination`, trucks as cards |
+| `(app)/(tabs)/account` | `/account` | `(tabs)/account.tsx` | ✅ language in a `Dialog` |
+| `(app)/(tabs)/more` | `/more` | `(tabs)/more.tsx` | ✅ |
+| `(app)/(activity)/favorites` | `/favorites` | `(activity)/favorites.tsx` | ✅ |
+| `(app)/(activity)/favorite-companies` | `/favorite-companies` | `(activity)/favorite-companies.tsx` | ✅ inline actions instead of swipes |
+| `(app)/(activity)/blocked-companies` | `/blocked-companies` | `(activity)/blocked-companies.tsx` | ✅ |
+| `(app)/(activity)/search-company` | `/search-company` | `(activity)/search-company.tsx` | ✅ |
+| `(app)/(activity)/map` | `/map` | `(activity)/map.tsx` | placeholder (bare map on mobile) |
+| `(app)/(activity)/notifications` | `/notifications` | `(activity)/notifications.tsx` | ✅ real API (mock data on mobile) |
+| `(app)/(company)/company/[id]` | `/company/:id` | `(company)/company/[id].tsx` | ✅ |
+| `(app)/(company)/company/loads` | `/company/loads` | `(company)/company/loads.tsx` | ✅ |
+| `(app)/(company)/company/reviews` | `/company/reviews` | `(company)/company/reviews.tsx` | ✅ |
+| `(app)/(company)/company/trucks` | `/company/trucks?id=` | — | ✅ web only: a company's active trucks |
+| `(app)/(freight)/freight/[id]` | `/freight/:id` | `(freight)/freight/[id].tsx` | ✅ |
+| `(app)/(freight)/freight/add-freight` | `/freight/add-freight` | `(freight)/freight/add-freight.tsx` | ✅ |
+| `(app)/(freight)/freight/edit-freight` | `/freight/edit-freight?id=` | `(freight)/freight/edit-freight.tsx` | ✅ |
+| `(app)/(freight)/freight/pick-location` | `/freight/pick-location` | `(freight)/freight/pick-location.tsx` | placeholder: forms use `LocationSelect` |
+| `(app)/(freight)/truck/add-truck` | `/truck/add-truck` | `(freight)/truck/add-truck.tsx` | ✅ |
+| `(app)/(freight)/truck/edit-truck` | `/truck/edit-truck?id=` | — | ✅ web only |
+| `(app)/(profile)/account-info` | `/account-info` | `(profile)/account-info.tsx` | ✅ |
+| `(app)/(profile)/change-password` | `/change-password` | `(auth)/change-password.tsx` | ✅ moved: needs a session |
+| `(app)/(profile)/team` | `/team` | `(profile)/team/index.tsx` | ✅ one table with a role column; row menu instead of swipes |
+| `(app)/(profile)/team/invite` | `/team/invite` | `(profile)/team/invite.tsx` | ✅ |
+| `(app)/(profile)/team/[id]` | `/team/:id` | `(profile)/team/[id].tsx` | ✅ |
+| `(app)/(subscription)/paywall` | `/paywall` | `(subscription)/paywall.tsx` | placeholder (store payments on mobile) |
+| `(app)/(subscription)/subscription-status` | `/subscription-status` | `(subscription)/subscription-status.tsx` | placeholder (empty on mobile) |
 
 Not ported: `(home)/*` — the heroui-native component gallery / showcases from the starter
 template, not part of the product.
-
-Dynamic routes (`[id]`) read `params` inside `<Suspense>`, which Cache Components requires;
-`/legal/[key]` is prerendered for its three keys with `generateStaticParams`.
 
 ## Code — mapping to load-board
 
@@ -176,9 +184,10 @@ Same flow as mobile: login / verify-otp / accept-invitation return `{ accessToke
 the axios interceptor adds `Authorization: Bearer …` and refreshes once on a 401
 (`/auth/refresh`), queueing parallel requests. Tokens are in localStorage for now. Before going to
 production, consider keeping the refresh token in an httpOnly cookie behind a Next.js route
-handler, and adding route protection (redirect to `/login` when signed out).
+handler, so route protection can move from the client guards to the server.
 
 ## Next steps
 
-- Auth screens + route protection, then Board, My Shipments, company profile, load details
-- Map with maplibre-gl; `(modal)/filters` as an intercepting route
+- Map with maplibre-gl (`/map`, pick-location) and subscription once the API exists
+- Deals (`GET /deal/my-deals`) and attaching a carrier to loads (`PATCH /cargo/attach-carrier`): the API is ready, no screen on mobile yet
+- Refresh token in an httpOnly cookie; server-side route protection

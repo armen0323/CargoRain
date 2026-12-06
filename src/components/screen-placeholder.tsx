@@ -20,7 +20,7 @@ export function ScreenPlaceholder({ title, source, description, children }: Scre
       <div className="flex items-start gap-3 rounded-3xl border border-dashed border-border-secondary bg-surface p-4 text-sm text-muted">
         <Construction size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden />
         <p>
-          Placeholder — ports <code className="text-foreground">load-board/{source}</code>
+          Placeholder — ports <code className="break-all text-foreground">load-board/{source}</code>
         </p>
       </div>
       <div className="flex gap-2">

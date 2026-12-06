@@ -19,12 +19,7 @@ export interface MenuItem {
 
 interface MenuProps {
   // Render prop so any button can be the trigger
-  trigger: (props: {
-    ref: React.RefObject<HTMLButtonElement | null>;
-    onClick: () => void;
-    "aria-haspopup": "menu";
-    "aria-expanded": boolean;
-  }) => ReactNode;
+  trigger: (props: { ref: React.RefObject<HTMLButtonElement | null>; onClick: () => void; "aria-haspopup": "menu"; "aria-expanded": boolean }) => ReactNode;
   items: MenuItem[];
   align?: "start" | "end";
   label?: string;

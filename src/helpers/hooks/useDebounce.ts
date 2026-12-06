@@ -5,10 +5,7 @@ import { useEffect, useRef } from "react";
  * @param callback Function to debounce
  * @param delay Delay in ms (default: 300ms)
  */
-export function useDebounce<T extends (...args: never[]) => void>(
-  callback: T,
-  delay: number = 300
-) {
+export function useDebounce<T extends (...args: never[]) => void>(callback: T, delay: number = 300) {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const debouncedFn = (...args: Parameters<T>) => {

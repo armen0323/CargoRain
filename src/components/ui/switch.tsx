@@ -23,10 +23,7 @@ export function Switch({ checked, onCheckedChange, label, disabled, className, .
         aria-label={aria["aria-label"]}
         disabled={disabled}
         onClick={() => onCheckedChange(!checked)}
-        className={cn(
-          "relative h-6 w-12 shrink-0 rounded-full transition-colors duration-(--duration-normal)",
-          checked ? "bg-accent" : "bg-default-hover",
-        )}
+        className={cn("relative h-6 w-12 shrink-0 rounded-full transition-colors duration-(--duration-normal)", checked ? "bg-accent" : "bg-default-hover")}
       >
         <span
           className={cn(

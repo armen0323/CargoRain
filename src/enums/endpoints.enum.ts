@@ -19,9 +19,12 @@ export enum EndpointsEnum {
   cargoFavorites = "/cargo/favorites",
   myCargos = "/cargo/my-cargos",
   cargoSetStatus = "/cargo/set-status",
-  // Not on the server yet: contract in TRUCK_API.md
   truck = "/truck",
-  user = "/user",
+  truckBoard = "/truck/board",
+  myTrucks = "/truck/my-trucks",
+  truckFavorite = "/truck/favorite",
+  truckFavorites = "/truck/favorites",
+  company = "/company",
   companyFavorite = "/company/favorite",
   companyFavorites = "/company/favorites",
   companySearch = "/company/search",
@@ -31,6 +34,9 @@ export enum EndpointsEnum {
   geoReverse = "/geo/reverse",
   geoRoute = "/geo/route",
   legal = "/legal",
+  // Swagger lists these as /all, /{id}, /read/{id}; the server mounts them under /notification
+  notifications = "/notification",
+  appConfig = "/app-config",
   companyChangeRequests = "/company-change-requests",
   companyChangeRequestCurrent = "/company-change-requests/current",
 }

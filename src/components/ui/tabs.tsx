@@ -14,15 +14,7 @@ interface TabsProps<T extends string> {
 }
 
 // heroui-native Tabs. Rendered as a tablist; arrow keys move between tabs
-export function Tabs<T extends string>({
-  items,
-  value,
-  onValueChange,
-  variant = "primary",
-  fullWidth,
-  className,
-  ...aria
-}: TabsProps<T>) {
+export function Tabs<T extends string>({ items, value, onValueChange, variant = "primary", fullWidth, className, ...aria }: TabsProps<T>) {
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     const index = items.findIndex((i) => i.value === value);
@@ -35,12 +27,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={aria["aria-label"]}
       onKeyDown={onKeyDown}
-      className={cn(
-        "inline-flex items-center gap-1",
-        variant === "primary" ? "rounded-3xl bg-default p-[3px]" : "border-b border-border",
-        fullWidth && "flex w-full",
-        className,
-      )}
+      className={cn("inline-flex items-center gap-1", variant === "primary" ? "rounded-3xl bg-default p-[3px]" : "border-b border-border", fullWidth && "flex w-full", className)}
     >
       {items.map((item) => {
         const selected = item.value === value;
@@ -63,9 +50,7 @@ export function Tabs<T extends string>({
             )}
           >
             {item.label}
-            {item.count != null && (
-              <span className="rounded-full bg-accent-soft px-1.5 text-xs text-accent-soft-foreground">{item.count}</span>
-            )}
+            {item.count != null && <span className="rounded-full bg-accent-soft px-1.5 text-xs text-accent-soft-foreground">{item.count}</span>}
           </button>
         );
       })}

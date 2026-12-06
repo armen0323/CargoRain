@@ -1,11 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { BoardSort, boardSortOptions, DEFAULT_BOARD_SORT } from "../consts";
-import {
-  FILTER_BOUNDS,
-  isEmptyFilter,
-  isSameFilter,
-} from "../helpers/utils/board-filters";
+import { FILTER_BOUNDS, isEmptyFilter, isSameFilter } from "../helpers/utils/board-filters";
 import { localJSONStorage } from "../helpers/utils/zustant-storage";
 
 // Keeps the chip row short; the oldest filter drops off first
@@ -36,33 +32,25 @@ export const useBoardFiltersStore = create<BoardFiltersState>()(
       addFilter: (values) => {
         const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         set((state) => ({
-          savedFilters: [
-            { id, createdAt: new Date().toISOString(), values },
-            ...state.savedFilters,
-          ].slice(0, MAX_SAVED_FILTERS),
+          savedFilters: [{ id, createdAt: new Date().toISOString(), values }, ...state.savedFilters].slice(0, MAX_SAVED_FILTERS),
         }));
         return id;
       },
       updateFilter: (id, values) =>
         set((state) => ({
-          savedFilters: state.savedFilters.map((f) =>
-            f.id === id ? { ...f, values } : f,
-          ),
+          savedFilters: state.savedFilters.map((f) => (f.id === id ? { ...f, values } : f)),
         })),
       removeFilter: (id) =>
         set((state) => ({
           savedFilters: state.savedFilters.filter((f) => f.id !== id),
-          activeFilterId:
-            state.activeFilterId === id ? null : state.activeFilterId,
+          activeFilterId: state.activeFilterId === id ? null : state.activeFilterId,
         })),
       setActiveFilter: (activeFilterId) => set({ activeFilterId }),
       setSort: (sort) => set({ sort }),
       saveFilter: (values) => {
         // Nothing narrows the board → just show everything
         if (isEmptyFilter(values)) return set({ activeFilterId: null });
-        const existing = get().savedFilters.find((f) =>
-          isSameFilter(f.values, values),
-        );
+        const existing = get().savedFilters.find((f) => isSameFilter(f.values, values));
         set({ activeFilterId: existing?.id ?? get().addFilter(values) });
       },
     }),
@@ -106,7 +94,4 @@ export const useBoardFiltersStore = create<BoardFiltersState>()(
 );
 
 // The values of the active saved filter, or undefined for "All"
-export const useActiveFilterValues = () =>
-  useBoardFiltersStore(
-    (s) => s.savedFilters.find((f) => f.id === s.activeFilterId)?.values,
-  );
+export const useActiveFilterValues = () => useBoardFiltersStore((s) => s.savedFilters.find((f) => f.id === s.activeFilterId)?.values);
