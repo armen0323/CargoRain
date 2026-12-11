@@ -6,12 +6,12 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
 import { StepFormSkeleton } from "@/components/form/step-form";
-import { ButtonLink, EmptyState, ErrorState } from "@/components/ui";
+import { ButtonLink, ErrorState, NotFoundState } from "@/components/ui";
 import { CargoForm } from "@/features/freight/components/cargo-form";
 import { refreshCargoLists } from "@/features/freight/hooks/useAddCargo";
 import { useCargoDetails } from "@/features/freight/hooks/useCargoDetails";
 import useEditCargo from "@/features/freight/hooks/useEditCargo";
-import { getApiErrorMessage } from "@/helpers/utils/api-error";
+import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
 import { cargoDetailsToFormValues, toEditCargoPayload } from "@/schema/cargo.schema";
 
 // Mobile: app/(freight)/freight/edit-freight.tsx. Edit an Active load: the
@@ -30,15 +30,11 @@ export default function EditFreightPage() {
     [cargo?.id],
   );
 
-  const header = (
-    <div className="w-full max-w-2xl">
-      <PageHeader title={t("load.editFreight")} back={{ href: "/my-shipments", label: t("tabs.myShipments") }} />
-    </div>
-  );
+  const header = <PageHeader title={t("load.editFreight")} back={{ href: "/my-shipments", label: t("tabs.myShipments") }} />;
 
   if (isLoading) {
     return (
-      <PageContainer className="items-center">
+      <PageContainer size="form">
         {header}
         <StepFormSkeleton />
       </PageContainer>
@@ -46,12 +42,16 @@ export default function EditFreightPage() {
   }
 
   if (error || !cargo || !initial) {
-    const isGone = !id || error?.status === 404;
+    const isGone = !id || isNotFoundError(error);
     return (
-      <PageContainer className="items-center">
+      <PageContainer size="form">
         {header}
         {isGone ? (
-          <EmptyState title={t("load.notAvailableTitle")} description={t("load.notAvailableDesc")} action={<ButtonLink href="/my-shipments">{t("tabs.myShipments")}</ButtonLink>} />
+          <NotFoundState
+            title={t("load.notAvailableTitle")}
+            description={t("load.notAvailableDesc")}
+            action={<ButtonLink href="/my-shipments">{t("tabs.myShipments")}</ButtonLink>}
+          />
         ) : (
           <ErrorState description={error ? getApiErrorMessage(error, t) : undefined} onRetry={() => refetch()} isRetrying={isRefetching} />
         )}
@@ -60,7 +60,7 @@ export default function EditFreightPage() {
   }
 
   return (
-    <PageContainer className="items-center">
+    <PageContainer size="form">
       {header}
       <CargoForm
         defaultValues={initial}

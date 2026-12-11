@@ -30,6 +30,7 @@
   /* Web layout (desktop adaptation; no mobile equivalent) */
   --sidebar-width: 16rem;
   --content-max-width: 110rem; /* one page width everywhere, the Board's rows included */
+  --form-max-width: 60rem; /* forms and settings (PageContainer size="form"): one width for all of them */
   --reading-max-width: 42rem;
   --topbar-height: 4rem;
   --mobile-tabbar-height: 4rem;

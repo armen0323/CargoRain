@@ -5,10 +5,10 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
 import { StepFormSkeleton } from "@/components/form/step-form";
-import { ButtonLink, EmptyState, ErrorState } from "@/components/ui";
+import { ButtonLink, ErrorState, NotFoundState } from "@/components/ui";
 import { TruckForm } from "@/features/truck/components/truck-form";
 import { useEditTruck, useTruckDetails } from "@/features/truck/hooks/useTruckActions";
-import { getApiErrorMessage } from "@/helpers/utils/api-error";
+import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
 import { toEditTruckPayload, truckToFormValues, type TruckFormValues } from "@/schema/truck.schema";
 
 // Edit a posted truck: the add-truck steps, filled from GET /truck/{id},
@@ -26,15 +26,11 @@ export default function EditTruckPage() {
     [truck?.id],
   );
 
-  const header = (
-    <div className="w-full max-w-2xl">
-      <PageHeader title={t("truck.editTruck")} back={{ href: "/my-shipments", label: t("tabs.myShipments") }} />
-    </div>
-  );
+  const header = <PageHeader title={t("truck.editTruck")} back={{ href: "/my-shipments", label: t("tabs.myShipments") }} />;
 
   if (isLoading) {
     return (
-      <PageContainer className="items-center">
+      <PageContainer size="form">
         {header}
         <StepFormSkeleton />
       </PageContainer>
@@ -42,12 +38,12 @@ export default function EditTruckPage() {
   }
 
   if (error || !truck || !initial) {
-    const isGone = !id || error?.status === 404 || error?.status === 400;
+    const isGone = !id || isNotFoundError(error);
     return (
-      <PageContainer className="items-center">
+      <PageContainer size="form">
         {header}
         {isGone ? (
-          <EmptyState title={t("truck.notFound")} action={<ButtonLink href="/my-shipments">{t("tabs.myShipments")}</ButtonLink>} />
+          <NotFoundState title={t("truck.notFound")} description={t("web.notFoundLinkDesc")} action={<ButtonLink href="/my-shipments">{t("tabs.myShipments")}</ButtonLink>} />
         ) : (
           <ErrorState title={t("truck.detailsLoadFailed")} description={error ? getApiErrorMessage(error, t) : undefined} onRetry={() => refetch()} isRetrying={isRefetching} />
         )}
@@ -56,7 +52,7 @@ export default function EditTruckPage() {
   }
 
   return (
-    <PageContainer className="items-center">
+    <PageContainer size="form">
       {header}
       <TruckForm
         defaultValues={initial}

@@ -7,13 +7,14 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/helpers/utils/cn";
 import { LoadCard, LoadCardSkeleton, ReviewCard, TruckCard } from "@/components/cargo";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
-import { Avatar, ButtonLink, Card, CardTitle, EmptyState, ErrorState, Separator, Skeleton } from "@/components/ui";
+import { Avatar, ButtonLink, Card, CardTitle, ErrorState, NotFoundState, Separator, Skeleton } from "@/components/ui";
 import { CompanyActionsMenu } from "@/features/company/components/company-actions-menu";
 import { useCompanyProfile } from "@/features/company/hooks/useCompanyProfile";
 import { useCargoDetails } from "@/features/freight/hooks/useCargoDetails";
-import { getApiErrorMessage } from "@/helpers/utils/api-error";
+import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
 import { PLATFORM_COMPANY_ID } from "@/helpers/utils/cargo-format";
 import { getEmailUrl, getPhoneUrl, getViberUrl, getWhatsAppUrl } from "@/helpers/utils/contact-links";
+import { trackContactTap } from "@/services/contact-tap.service";
 
 // Loads and reviews shown here; the rest open on their own page
 const PREVIEW_COUNT = 3;
@@ -46,12 +47,20 @@ export default function CompanyPage() {
   const back = { href: cargoId ? `/freight/${cargoId}` : "/board", label: cargoId ? t("load.loadDetails") : t("tabs.board") };
 
   if (!isPlatform && isError) {
-    const isMissing = error.status === 404 || error.status === 400;
+    const isMissing = isNotFoundError(error);
     return (
       <PageContainer>
         <PageHeader title={t("company.title")} back={back} />
         {isMissing ? (
-          <EmptyState title={t("company.notFound")} />
+          <NotFoundState
+            title={t("company.notFound")}
+            description={t("web.notFoundLinkDesc")}
+            action={
+              <ButtonLink href={back.href} variant="primary">
+                {back.label}
+              </ButtonLink>
+            }
+          />
         ) : (
           <ErrorState title={t("company.loadFailed")} description={getApiErrorMessage(error, t)} onRetry={() => refetch()} isRetrying={isRefetching} />
         )}
@@ -135,22 +144,22 @@ export default function CompanyPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           {phone && (
-            <ButtonLink href={getPhoneUrl(phone)}>
+            <ButtonLink href={getPhoneUrl(phone)} onClick={() => trackContactTap("company", id, "phone")}>
               <Phone size={18} aria-hidden /> {t("load.callContact")}
             </ButtonLink>
           )}
           {whatsApp && (
-            <ButtonLink href={getWhatsAppUrl(whatsApp)} target="_blank" rel="noopener noreferrer" variant="secondary">
+            <ButtonLink href={getWhatsAppUrl(whatsApp)} onClick={() => trackContactTap("company", id, "whatsapp")} target="_blank" rel="noopener noreferrer" variant="secondary">
               <MessageCircle size={18} className="text-whatsapp" aria-hidden /> {t("account.whatsapp")}
             </ButtonLink>
           )}
           {viber && (
-            <ButtonLink href={getViberUrl(viber)} variant="secondary">
+            <ButtonLink href={getViberUrl(viber)} onClick={() => trackContactTap("company", id, "viber")} variant="secondary">
               <MessageCircle size={18} className="text-viber" aria-hidden /> {t("account.viber")}
             </ButtonLink>
           )}
           {email && (
-            <ButtonLink href={getEmailUrl(email)} variant="secondary">
+            <ButtonLink href={getEmailUrl(email)} onClick={() => trackContactTap("company", id, "email")} variant="secondary">
               <Mail size={18} aria-hidden /> {t("company.emailAction")}
             </ButtonLink>
           )}

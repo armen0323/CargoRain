@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDocumentTitle } from "@/helpers/hooks/useDocumentTitle";
 import { Avatar } from "@/components/ui/avatar";
+import { CountBadge } from "@/components/ui/count-badge";
+import { useUnreadNotificationsCount } from "@/features/notifications/hooks/useNotifications";
 import { cn } from "@/helpers/utils/cn";
 import { useAuthStore } from "@/store/auth.store";
 import { Logo } from "./logo";
@@ -70,6 +72,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const tabs = useTabs();
   const user = useAuthStore((s) => s.user);
+  const unreadCount = useUnreadNotificationsCount();
+  const unreadLabel = unreadCount ? t("notifications.unreadCount", { count: unreadCount }) : undefined;
 
   return (
     <div className="flex min-h-dvh">
@@ -89,7 +93,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div key={group.titleKey} className="flex flex-col gap-1">
               <p className="px-3 pb-1 text-xs font-medium tracking-wide text-muted uppercase">{t(group.titleKey)}</p>
               {group.items.map((item) => (
-                <SidebarLink key={item.href} item={item} label={t(item.labelKey)} active={isActive(pathname, item.href)} />
+                <SidebarLink
+                  key={item.href}
+                  item={item}
+                  label={t(item.labelKey)}
+                  active={isActive(pathname, item.href)}
+                  badge={item.href === "/notifications" && <CountBadge count={unreadCount} label={unreadLabel} className="ml-auto" />}
+                />
               ))}
             </div>
           ))}
@@ -137,7 +147,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-current={active ? "page" : undefined}
               className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-accent-strong" : "text-muted")}
             >
-              <item.icon size={22} aria-hidden />
+              {/* Notifications live under More on small screens */}
+              <span className="relative">
+                <item.icon size={22} aria-hidden />
+                {item.href === "/more" && !!unreadCount && <CountBadge variant="dot" label={unreadLabel} className="absolute -top-0.5 -right-1" />}
+              </span>
               {t(item.labelKey)}
             </Link>
           );
@@ -147,7 +161,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarLink({ item, label, active }: { item: NavItem; label: string; active: boolean }) {
+function SidebarLink({ item, label, active, badge }: { item: NavItem; label: string; active: boolean; badge?: ReactNode }) {
   return (
     <Link
       href={item.href}
@@ -159,6 +173,7 @@ function SidebarLink({ item, label, active }: { item: NavItem; label: string; ac
     >
       <item.icon size={18} aria-hidden />
       <span className="truncate">{label}</span>
+      {badge}
     </Link>
   );
 }
@@ -192,8 +207,22 @@ export function PageHeader({ title, description, actions, back }: PageHeaderProp
   );
 }
 
-export function PageContainer({ children, className }: { children: ReactNode; className?: string }) {
-  return <main className={cn("mx-auto flex w-full max-w-(--content-max-width) flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8", className)}>{children}</main>;
+// size "full": lists, boards, detail pages (--content-max-width).
+// size "form": every form / settings page (add & edit posts, password, invite…)
+// gets one centered column (--form-max-width), wide enough for two-column
+// FormGrid rows, so inputs never stretch across a wide screen.
+export function PageContainer({ children, className, size = "full" }: { children: ReactNode; className?: string; size?: "full" | "form" }) {
+  return (
+    <main
+      className={cn(
+        "mx-auto flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8",
+        size === "form" ? "max-w-[calc(var(--form-max-width)+4rem)]" : "max-w-(--content-max-width)",
+        className,
+      )}
+    >
+      {children}
+    </main>
+  );
 }
 
 // Controls that stay pinned at the top while a long list scrolls (Board tabs,

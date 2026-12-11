@@ -8,6 +8,9 @@ export const getServerErrorMessage = (error: ApiError) => {
 
 // Fallback user-facing message for an ApiError: network failure, else the server's own text
 export const getApiErrorMessage = (error: ApiError, t: TFunction) => {
+  if (error.isTimeout) {
+    return t("common.timeoutError");
+  }
   if (!error.status) {
     return t("common.networkError");
   }
@@ -27,3 +30,8 @@ export const getGeoErrorMessage = (error: ApiError, t: TFunction) => {
   if (error.status === 503) return t("load.geoUnavailable");
   return getApiErrorMessage(error, t);
 };
+
+// A GET by id that can never succeed: 404 (gone, or not visible to this
+// account) or 400 (the id in the link isn't a valid GUID, e.g. a typo).
+// Detail pages show NotFoundState for these instead of the raw server text.
+export const isNotFoundError = (error: ApiError | null | undefined) => error?.status === 404 || error?.status === 400;

@@ -5,13 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { MemberStatusChip, RoleChip } from "@/components/cargo";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
-import { Alert, Avatar, ButtonLink, Card, EmptyState, ErrorState, Menu, Button, Skeleton } from "@/components/ui";
+import { Alert, Avatar, ButtonLink, Card, ErrorState, NotFoundState, Menu, Button, Skeleton } from "@/components/ui";
 import { getMemberMenuItems } from "@/features/team/components/member-actions-menu";
 import { useMemberActions } from "@/features/team/hooks/useMemberActions";
 import { useAccountRole, useMyMemberId, useTeamMember } from "@/features/team/hooks/useTeam";
 import { canManageMember, inviteExpiresAt } from "@/features/team/permissions";
 import { useNow } from "@/helpers/hooks/useNow";
-import { getApiErrorMessage } from "@/helpers/utils/api-error";
+import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
 import { formatAge, formatShortDate } from "@/helpers/utils/cargo-format";
 
 const HOUR_MS = 3_600_000;
@@ -77,13 +77,14 @@ export default function TeamMemberPage() {
   }
   // Removed meanwhile (or a bad link), or the request failed
   if (!member) {
-    const notFound = !error || error.status === 404;
+    const notFound = !error || isNotFoundError(error);
     return (
       <PageContainer>
         <PageHeader title={t("account.team.title")} back={back} />
         {notFound ? (
-          <EmptyState
+          <NotFoundState
             title={t("account.team.memberNotFound")}
+            description={t("web.notFoundLinkDesc")}
             action={
               <ButtonLink href="/team" variant="secondary">
                 {t("account.team.title")}

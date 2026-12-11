@@ -46,8 +46,10 @@ export const useDeleteTruck = () => {
 
   return useMutation<void, ApiError, string>({
     mutationFn: (id) => truckService.deleteTruck(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: truckQueryKey });
+    onSuccess: (_, id) => {
+      // The deleted post's own page is left right away: drop it instead of refetching it into a 404
+      queryClient.removeQueries({ queryKey: [...truckQueryKey, "details", id] });
+      queryClient.invalidateQueries({ queryKey: truckQueryKey, predicate: ({ queryKey }) => queryKey[1] !== "details" });
       toast.show({ variant: "success", label: t("truck.truckDeleted") });
     },
     onError: (error) => {
@@ -56,7 +58,7 @@ export const useDeleteTruck = () => {
   });
 };
 
-// POST / DELETE /truck/favorite/{id} from the board's heart
+// POST / DELETE /truck/favorite/{id} from the board's heart and the details page
 export const useToggleTruckFavorite = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -64,8 +66,10 @@ export const useToggleTruckFavorite = () => {
 
   return useMutation<void, ApiError, { id: string; isFavorite: boolean }>({
     mutationFn: ({ id, isFavorite }) => truckService.setFavorite(id, isFavorite),
-    onSuccess: (_, { isFavorite }) => {
+    onSuccess: (_, { id, isFavorite }) => {
       queryClient.invalidateQueries({ queryKey: [...truckQueryKey, "favorites"] });
+      // The details page reads isFavorite from the post itself
+      queryClient.invalidateQueries({ queryKey: [...truckQueryKey, "details", id] });
       toast.show({ variant: "success", label: t(isFavorite ? "load.favoriteAdded" : "load.favoriteRemoved") });
     },
     onError: (error) => {

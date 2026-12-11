@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Banknote, CalendarClock, Pencil } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -16,6 +16,7 @@ import {
   InputGroup,
   joinPhoneNumber,
   PhoneInput,
+  RadioGroup,
   splitPhoneNumber,
   TextArea,
   TextField,
@@ -25,9 +26,9 @@ import { ChangeRequestDialog, companyChangeLabelKey } from "@/features/account/c
 import { ChangeRequestStatus } from "@/features/account/components/company-change/change-request-status";
 import { useCurrentCompanyChange } from "@/features/account/hooks/useCompanyChangeRequest";
 import useUpdateProfile from "@/features/account/hooks/useUpdateProfile";
-import { isDispatcher } from "@/features/team/permissions";
+import { isBusinessAccount } from "@/features/team/permissions";
 import type { CompanyChangeKey } from "@/schema/company-change.schema";
-import { profileSchema, type ProfileFormValues } from "@/schema/profile.schema";
+import { COMPANY_DESCRIPTION_MAX, createProfileSchema, PAYMENT_DAYS_MAX, stripPhone, type ProfileFormValues } from "@/schema/profile.schema";
 
 type PhoneField = "phoneNumber" | "whatssAppNumber" | "viberNumber";
 type DialCodes = Record<PhoneField, DialCodeOption>;
@@ -44,10 +45,14 @@ const toFormState = (profile: User) => {
   const viber = splitPhoneNumber(profile.viberNumber);
   const values: ProfileFormValues = {
     companyDescription: profile.companyDescription ?? "",
-    companyAddress: profile.companyAddress ?? "",
+    city: profile.city ?? "",
+    streetAddress: profile.streetAddress ?? "",
+    postalCode: profile.postalCode ?? "",
     phoneNumber: phone.number,
     whatssAppNumber: whatsapp.number,
     viberNumber: viber.number,
+    paymentType: profile.paymentType ?? "",
+    paymentTimeType: profile.paymentTimeType != null ? String(profile.paymentTimeType) : "",
   };
   const dialCodes: DialCodes = { phoneNumber: phone.dialCode, whatssAppNumber: whatsapp.dialCode, viberNumber: viber.dialCode };
   return { values, dialCodes };
@@ -55,15 +60,32 @@ const toFormState = (profile: User) => {
 
 const toPayload = (values: ProfileFormValues, dialCodes: DialCodes): UpdateProfilePayload => ({
   companyDescription: values.companyDescription.trim(),
-  companyAddress: values.companyAddress.trim(),
-  phoneNumber: joinPhoneNumber(dialCodes.phoneNumber, values.phoneNumber),
-  whatssAppNumber: joinPhoneNumber(dialCodes.whatssAppNumber, values.whatssAppNumber),
-  viberNumber: joinPhoneNumber(dialCodes.viberNumber, values.viberNumber),
+  city: values.city.trim(),
+  streetAddress: values.streetAddress.trim(),
+  postalCode: values.postalCode.trim(),
+  phoneNumber: joinPhoneNumber(dialCodes.phoneNumber, stripPhone(values.phoneNumber)),
+  whatssAppNumber: joinPhoneNumber(dialCodes.whatssAppNumber, stripPhone(values.whatssAppNumber)),
+  viberNumber: joinPhoneNumber(dialCodes.viberNumber, stripPhone(values.viberNumber)),
+  paymentType: values.paymentType || undefined,
+  // The term only goes with deferred payment
+  paymentTimeType: values.paymentType === "debt" && values.paymentTimeType ? Number(values.paymentTimeType) : undefined,
 });
 
-// Keeps only fields that changed and aren't empty — the API rejects empty strings
+// Fields the API lets you empty; the others reject an empty string
+const CLEARABLE: (keyof UpdateProfilePayload)[] = ["postalCode"];
+
+// Keeps only fields that changed and aren't empty or unset (except the clearable ones)
 const getChanges = (current: UpdateProfilePayload, saved: UpdateProfilePayload): UpdateProfilePayload =>
-  Object.fromEntries(Object.entries(current).filter(([key, value]) => value !== "" && value !== saved[key as keyof UpdateProfilePayload]));
+  Object.fromEntries(
+    Object.entries(current).filter(
+      ([key, value]) => value !== undefined && (value !== "" || CLEARABLE.includes(key as keyof UpdateProfilePayload)) && value !== saved[key as keyof UpdateProfilePayload],
+    ),
+  );
+
+const PAYMENT_OPTIONS = [
+  { value: "cash", icon: Banknote, label: "company.paymentCash", description: "company.paysAtOnce" },
+  { value: "debt", icon: CalendarClock, label: "company.paymentDebt", description: "account.paymentDebtDesc" },
+] as const;
 
 // The company profile form (mobile: ProfileForm in app/(profile)/account-info.tsx).
 // Name, registration number and country change only through a reviewed request.
@@ -71,14 +93,20 @@ export function ProfileForm({ profile }: { profile: User }) {
   const { t } = useTranslation();
   // Edits are blocked by the API until an admin approves the company
   const isPendingApproval = profile.userIsActive === false;
-  // Dispatchers see the company profile but can't change it
-  const isLocked = isPendingApproval || isDispatcher(profile.account?.role);
+  // Members (admins and dispatchers) see the company profile but can't change it: PUT /profile is the business account's
+  const isLocked = isPendingApproval || !isBusinessAccount(profile.account?.role);
+
+  // Payment terms are what carriers check before taking a load: asked of companies that post loads
+  const postsLoads = profile.companyType !== "carrier";
 
   const [initial] = useState(() => toFormState(profile));
+  // What the server has: a field left as saved always passes, a saved city, street or phone can't be emptied
+  const [savedValues, setSavedValues] = useState(initial.values);
+  const schema = useMemo(() => createProfileSchema(savedValues), [savedValues]);
   const [dialCodes, setDialCodes] = useState<DialCodes>(initial.dialCodes);
   // What the server has — Save is enabled only when the form differs from it
   const [baseline, setBaseline] = useState(() => toPayload(initial.values, initial.dialCodes));
-  const { control, handleSubmit, reset } = useForm<ProfileFormValues>({ resolver: zodResolver(profileSchema), defaultValues: initial.values });
+  const { control, handleSubmit, reset } = useForm<ProfileFormValues>({ resolver: zodResolver(schema), defaultValues: initial.values });
 
   // When fresh profile data arrives, it becomes the form's new baseline
   // (state adjusted while rendering, the form's own store in an effect)
@@ -88,6 +116,7 @@ export function ProfileForm({ profile }: { profile: User }) {
     setSyncedProfile(profile);
     setDialCodes(next.dialCodes);
     setBaseline(toPayload(next.values, next.dialCodes));
+    setSavedValues(next.values);
   }
   useEffect(() => reset(toFormState(profile).values), [profile, reset]);
 
@@ -102,6 +131,7 @@ export function ProfileForm({ profile }: { profile: User }) {
       onSuccess: () => {
         reset(formValues);
         setBaseline(toPayload(formValues, submittedDialCodes));
+        setSavedValues(formValues);
       },
     });
   });
@@ -155,19 +185,37 @@ export function ProfileForm({ profile }: { profile: User }) {
           <TextField label={t("account.companyType")}>{(p) => <Input {...p} readOnly value={t(profile.companyType === "carrier" ? "auth.Carrier" : "auth.Customer")} />}</TextField>
           <Controller
             control={control}
-            name="companyAddress"
-            render={({ field }) => (
-              <TextField label={t("account.companyAddress")}>
-                {(p) => <Input {...p} {...field} disabled={isLocked} autoComplete="street-address" placeholder={t("account.companyAddressPlaceholder")} />}
+            name="city"
+            render={({ field, fieldState }) => (
+              <TextField label={t("auth.city")} error={fieldState.error && t(fieldState.error.message ?? "")}>
+                {(p) => <Input {...p} {...field} disabled={isLocked} maxLength={100} autoComplete="address-level2" placeholder={t("auth.enterCity")} />}
+              </TextField>
+            )}
+          />
+          <Controller
+            control={control}
+            name="streetAddress"
+            render={({ field, fieldState }) => (
+              <TextField label={t("auth.street")} error={fieldState.error && t(fieldState.error.message ?? "")}>
+                {(p) => <Input {...p} {...field} disabled={isLocked} maxLength={255} autoComplete="street-address" placeholder={t("auth.enterStreet")} />}
+              </TextField>
+            )}
+          />
+          <Controller
+            control={control}
+            name="postalCode"
+            render={({ field, fieldState }) => (
+              <TextField label={t("auth.postalCode")} error={fieldState.error && t(fieldState.error.message ?? "")}>
+                {(p) => <Input {...p} {...field} disabled={isLocked} maxLength={12} autoComplete="postal-code" placeholder={t("auth.enterPostalCode")} />}
               </TextField>
             )}
           />
           <Controller
             control={control}
             name="companyDescription"
-            render={({ field }) => (
-              <TextField label={t("account.about")} className="col-span-full">
-                {(p) => <TextArea {...p} {...field} disabled={isLocked} rows={4} maxLength={500} placeholder={t("account.aboutPlaceholder")} />}
+            render={({ field, fieldState }) => (
+              <TextField label={t("account.about")} className="col-span-full" error={fieldState.error && t(fieldState.error.message ?? "")}>
+                {(p) => <TextArea {...p} {...field} disabled={isLocked} rows={4} maxLength={COMPANY_DESCRIPTION_MAX} placeholder={t("account.aboutPlaceholder")} />}
               </TextField>
             )}
           />
@@ -182,8 +230,8 @@ export function ProfileForm({ profile }: { profile: User }) {
               key={name}
               control={control}
               name={name}
-              render={({ field }) => (
-                <TextField label={t(label)}>
+              render={({ field, fieldState }) => (
+                <TextField label={t(label)} error={fieldState.error && t(fieldState.error.message ?? "")}>
                   {(p) => (
                     <PhoneInput
                       {...p}
@@ -205,6 +253,54 @@ export function ProfileForm({ profile }: { profile: User }) {
           ))}
         </FormGrid>
       </Card>
+
+      {postsLoads && (
+        <Card className="flex flex-col gap-5">
+          <CardTitle as="h2">{t("company.payment")}</CardTitle>
+          <Controller
+            control={control}
+            name="paymentType"
+            render={({ field }) => (
+              <RadioGroup<PaymentType>
+                aria-label={t("company.payment")}
+                name="payment-type"
+                value={field.value || null}
+                onChange={field.onChange}
+                options={PAYMENT_OPTIONS.map(({ value, icon: Icon, label, description }) => ({
+                  value,
+                  label: t(label),
+                  description: t(description),
+                  icon: <Icon size={20} aria-hidden />,
+                  disabled: isLocked,
+                }))}
+              />
+            )}
+          />
+          {values.paymentType === "debt" && (
+            <FormGrid>
+              <Controller
+                control={control}
+                name="paymentTimeType"
+                render={({ field, fieldState }) => (
+                  <TextField label={t("company.daysToPay")} isRequired description={t("account.paymentDaysHint")} error={fieldState.error && t(fieldState.error.message ?? "")}>
+                    {(p) => (
+                      <Input
+                        {...p}
+                        {...field}
+                        onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))}
+                        disabled={isLocked}
+                        inputMode="numeric"
+                        maxLength={String(PAYMENT_DAYS_MAX).length}
+                        placeholder="14"
+                      />
+                    )}
+                  </TextField>
+                )}
+              />
+            </FormGrid>
+          )}
+        </Card>
+      )}
 
       <div className="flex justify-end">
         <Button type="submit" isLoading={isSaving} disabled={isLocked || !hasChanges}>

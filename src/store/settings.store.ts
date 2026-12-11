@@ -10,7 +10,6 @@ interface SettingsState {
   onboardingCompleted: boolean;
   notificationStatus: NotificationStatus;
   hasCompletedSetup: boolean;
-
   setNotificationStatus: (status: NotificationStatus) => void;
 
   setOnboardingCompleted: (completed: boolean) => void;

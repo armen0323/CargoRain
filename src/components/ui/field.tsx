@@ -101,7 +101,8 @@ export function TextField({ label, description, error, isRequired, className, ch
 // in the narrow sign-up column fields stack, in a wide card they sit side by
 // side. 2 columns from 36rem, so a column (≥ 17.5rem) fits long labels such
 // as "Ընկերության գրանցման համար" and their errors on one line.
-const FORM_GRID_COLUMNS = { 2: "@xl:grid-cols-2", 3: "@xl:grid-cols-2 @3xl:grid-cols-3" } as const;
+// 3 columns only from 56rem, so a phone field (dial-code menu + number) keeps room to type.
+const FORM_GRID_COLUMNS = { 2: "@xl:grid-cols-2", 3: "@xl:grid-cols-2 @4xl:grid-cols-3" } as const;
 
 // Fields side by side (city + postal code, weight + volume). Inputs in a row
 // stay aligned even when a label wraps or a field shows an error: see

@@ -11,10 +11,8 @@ export default function AddFreightPage() {
   const { t } = useTranslation();
   const { mutate: addCargo, isPending } = useAddCargo();
   return (
-    <PageContainer className="items-center">
-      <div className="w-full max-w-2xl">
-        <PageHeader title={t("load.addFreight")} back={{ href: "/board", label: t("tabs.board") }} />
-      </div>
+    <PageContainer size="form">
+      <PageHeader title={t("load.addFreight")} back={{ href: "/board", label: t("tabs.board") }} />
       <CargoForm defaultValues={emptyCargoFormValues} onSubmit={(values) => addCargo(toAddCargoPayload(values))} isPending={isPending} submitLabel={t("load.postFreight")} />
     </PageContainer>
   );

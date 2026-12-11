@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronUp, Compass, MapPin, Truck as TruckIcon } from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isAccountApproved } from "@/helpers/utils/account-status";
@@ -80,7 +81,7 @@ export function TruckCard({ truck, showCompanyName, showStatus, trailing, classN
   ) : undefined;
 
   return (
-    <article className={cn(cardShell, "hover:shadow-card-hover", className)}>
+    <article className={cn(cardShell, "hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-card-hover focus-within:border-accent/60", className)}>
       <div className={cn(isOff && "opacity-60")}>
         <PostCardBody
           ageIso={truck.editedAt ?? truck.createdAt}
@@ -88,7 +89,11 @@ export function TruckCard({ truck, showCompanyName, showStatus, trailing, classN
           dateLabel={t("truck.availableFrom")}
           fromIcon={TruckIcon}
           toIcon={destinations.length ? MapPin : Compass}
-          from={<span className="block truncate">{formatPlaceName(from)}</span>}
+          from={
+            <Link href={`/truck/${truck.id}`} className="block truncate outline-none after:absolute after:inset-0 after:rounded-3xl after:content-['']">
+              {formatPlaceName(from)}
+            </Link>
+          }
           to={to}
           price={parsePrice(truck.price)}
           facts={facts}
@@ -156,7 +161,11 @@ export function TruckRow({ truck, showCompanyName, showStatus, trailing }: Omit<
       dateLabel={t("truck.availableFrom")}
       fromIcon={TruckIcon}
       toIcon={destinations.length ? MapPin : Compass}
-      from={<span className="block truncate">{formatPlaceName(from)}</span>}
+      from={
+        <Link href={`/truck/${truck.id}`} className="block truncate outline-none after:absolute after:inset-0 after:content-['']">
+          {formatPlaceName(from)}
+        </Link>
+      }
       to={to}
       capacity={capacity}
       details={details}

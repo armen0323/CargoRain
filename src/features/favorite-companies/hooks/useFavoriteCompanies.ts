@@ -1,5 +1,5 @@
 import { companyService } from "@/services/company.service";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
 
 const PAGE_SIZE = 20;
 
@@ -18,3 +18,11 @@ const useFavoriteCompanies = () =>
   });
 
 export default useFavoriteCompanies;
+
+// A board filtered to favorite companies (favoriteCompanies=true) changes
+// whenever a company is added to or removed from favorites: reload it
+export const invalidateFavoriteBoards = (queryClient: QueryClient) =>
+  queryClient.invalidateQueries({
+    predicate: ({ queryKey }) =>
+      (queryKey[0] === "cargo" || queryKey[0] === "truck") && queryKey[1] === "board" && (queryKey[2] as { favoriteCompanies?: boolean } | undefined)?.favoriteCompanies === true,
+  });

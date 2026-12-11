@@ -1,7 +1,8 @@
 "use client";
 
-import { CreditCard, FileText, Info, LifeBuoy, Lock, LogOut, Mail, Moon, Shield, User, Users } from "lucide-react";
+import { Bell, CreditCard, FileText, Info, LifeBuoy, Lock, LogOut, MessageSquare, Moon, Shield, User, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
 import { Alert, SettingsGroup, SettingsRow, Switch } from "@/components/ui";
@@ -12,23 +13,21 @@ import { LanguageRow } from "@/features/account/components/language-row";
 import { ThemePicker } from "@/features/account/components/theme-picker";
 import useAppConfig from "@/features/account/hooks/useAppConfig";
 import useProfile from "@/features/account/hooks/useProfile";
-import useUpdateEmailNotifications from "@/features/account/hooks/useUpdateEmailNotifications";
 import useLogout from "@/features/auth/hooks/useLogout";
+import { FeedbackDialog } from "@/features/feedback/components/feedback-dialog";
 import { useAccountRole } from "@/features/team/hooks/useTeam";
 import { canDeleteAccount, canManageTeam, isDispatcher } from "@/features/team/permissions";
 import { getEmailUrl } from "@/helpers/utils/contact-links";
 import { useAuthStore } from "@/store/auth.store";
 
 // Mobile: app/(tabs)/account.tsx. Profile on top, then the settings groups.
-// The mobile push-notification switch isn't wired to an API there either, and
-// the web has no push, so only the email switch is shown. "Submit feedback"
-// is a no-op TODO on mobile, so it waits for a feedback channel here too.
+// Push, notification categories and email live on /notifications/settings.
+// "Contact us" sends feedback to our team (POST /tickets); a no-op on mobile so far.
 export default function AccountPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const emailNotifications = user?.isEmailNotification ?? false;
-  const { mutate: updateEmailNotifications } = useUpdateEmailNotifications();
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const { isDark, toggleTheme } = useAppTheme();
   // Set by the admins (GET /app-config); the row shows once there is one
   const supportEmail = useAppConfig().data?.supportEmail;
@@ -49,12 +48,7 @@ export default function AccountPage() {
         <div className="flex flex-col gap-6">
           <SettingsGroup title={t("account.app")}>
             <LanguageRow />
-            <SettingsRow
-              icon={Mail}
-              tone="blue"
-              label={t("account.emailNotifications")}
-              right={<Switch aria-label={t("account.emailNotifications")} checked={emailNotifications} onCheckedChange={updateEmailNotifications} />}
-            />
+            <SettingsRow icon={Bell} tone="violet" label={t("account.notifications")} href="/notifications/settings" />
             <SettingsRow
               icon={Moon}
               tone="indigo"
@@ -72,6 +66,7 @@ export default function AccountPage() {
           <SettingsGroup title={t("account.helpSupport")}>
             <SettingsRow icon={Shield} tone="blue" label={t("account.privacyPolicy")} href="/legal/privacy" />
             <SettingsRow icon={FileText} tone="amber" label={t("account.termsOfUse")} href="/legal/terms" />
+            <SettingsRow icon={MessageSquare} tone="teal" label={t("feedback.contactUs")} onClick={() => setIsFeedbackOpen(true)} />
             {supportEmail && <SettingsRow icon={LifeBuoy} tone="green" label={t("account.contactSupport")} value={supportEmail} href={getEmailUrl(supportEmail)} />}
           </SettingsGroup>
         </div>
@@ -94,6 +89,7 @@ export default function AccountPage() {
           <DeleteAccountRow isDisabled={isPendingApproval || !canDeleteAccount(accountRole)} />
         </SettingsGroup>
       </div>
+      <FeedbackDialog isOpen={isFeedbackOpen} onClose={() => setIsFeedbackOpen(false)} />
     </PageContainer>
   );
 }

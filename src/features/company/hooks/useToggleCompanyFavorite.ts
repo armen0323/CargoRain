@@ -3,7 +3,7 @@ import { companyService } from "@/services/company.service";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
-import { favoriteCompaniesQueryKey } from "@/features/favorite-companies/hooks/useFavoriteCompanies";
+import { favoriteCompaniesQueryKey, invalidateFavoriteBoards } from "@/features/favorite-companies/hooks/useFavoriteCompanies";
 import { companyProfileKey } from "./useCompanyProfile";
 
 type Snapshot = [readonly unknown[], CompanyProfile | undefined][];
@@ -43,6 +43,7 @@ const useToggleCompanyFavorite = (id: string) => {
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: key });
       queryClient.invalidateQueries({ queryKey: favoriteCompaniesQueryKey });
+      invalidateFavoriteBoards(queryClient);
     },
   });
 };

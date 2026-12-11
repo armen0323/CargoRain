@@ -4,12 +4,12 @@ import { ArrowDownWideNarrow, Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, Menu } from "@/components/ui";
 import { boardSortOptions } from "@/consts";
-import { useBoardFiltersStore } from "@/store/board-filters.store";
+import { useBoardFilters, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
-// Board order (mobile: board/sort-menu.tsx); the server sorts
-export function SortMenu() {
+// Board order (mobile: board/sort-menu.tsx), one per board; the server sorts
+export function SortMenu({ board }: { board: BoardKind }) {
   const { t } = useTranslation();
-  const sort = useBoardFiltersStore((s) => s.sort);
+  const { sort } = useBoardFilters(board);
   const setSort = useBoardFiltersStore((s) => s.setSort);
   const current = boardSortOptions.find((o) => o.value === sort) ?? boardSortOptions[0];
 
@@ -27,7 +27,7 @@ export function SortMenu() {
         key: o.value,
         label: t(o.label),
         end: o.value === sort ? <Check size={16} aria-hidden /> : undefined,
-        onSelect: () => setSort(o.value),
+        onSelect: () => setSort(board, o.value),
       }))}
     />
   );

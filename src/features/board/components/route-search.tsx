@@ -6,14 +6,14 @@ import { useTranslation } from "react-i18next";
 import { LocationSelect } from "@/components/cargo";
 import { Button } from "@/components/ui";
 import { defaultFilterValues } from "@/helpers/utils/board-filters";
-import { useBoardFiltersStore } from "@/store/board-filters.store";
+import { useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
 // Route search on the Board (mobile: board/route-search.tsx, a popover from the
 // header pill). Pickup is required, delivery optional; Search saves the route as
 // a filter chip and activates it. Searching without a pickup focuses that field.
 // `inline`: "from → to [Search]" in the desktop toolbar; `stacked`: one field per
 // line in the mobile search sheet, which closes via onSearched.
-export function RouteSearch({ layout = "inline", onSearched }: { layout?: "inline" | "stacked"; onSearched?: () => void }) {
+export function RouteSearch({ board, layout = "inline", onSearched }: { board: BoardKind; layout?: "inline" | "stacked"; onSearched?: () => void }) {
   const { t } = useTranslation();
   const pickupId = useId();
   const saveFilter = useBoardFiltersStore((s) => s.saveFilter);
@@ -26,23 +26,42 @@ export function RouteSearch({ layout = "inline", onSearched }: { layout?: "inlin
       document.getElementById(pickupId)?.focus();
       return;
     }
-    saveFilter({ ...defaultFilterValues(), pickup, delivery });
+    saveFilter(board, { ...defaultFilterValues(), pickup, delivery });
     setPickup(undefined);
     setDelivery(undefined);
     onSearched?.();
   };
 
   const isInline = layout === "inline";
+  const isTruck = board === "truck";
   const fieldVariant = isInline ? "ghost" : "primary";
 
   return (
-    <form role="search" aria-label={t("load.searchLoads")} onSubmit={onSubmit} className={isInline ? "flex min-w-0 items-center gap-1" : "flex flex-col gap-3"}>
+    <form
+      role="search"
+      aria-label={t(isTruck ? "truck.searchTrucks" : "load.searchLoads")}
+      onSubmit={onSubmit}
+      className={isInline ? "flex min-w-0 items-center gap-1" : "flex flex-col gap-3"}
+    >
       <div className="min-w-0 flex-1">
-        <LocationSelect id={pickupId} variant={fieldVariant} value={pickup} onChange={setPickup} aria-label={t("load.pickUpLocation")} placeholder={t("load.pickUpLocation")} />
+        <LocationSelect
+          id={pickupId}
+          variant={fieldVariant}
+          value={pickup}
+          onChange={setPickup}
+          aria-label={t(isTruck ? "truck.from" : "load.pickUpLocation")}
+          placeholder={t(isTruck ? "truck.from" : "load.pickUpLocation")}
+        />
       </div>
       {isInline && <ArrowRight size={16} className="shrink-0 text-muted" aria-hidden />}
       <div className="min-w-0 flex-1">
-        <LocationSelect variant={fieldVariant} value={delivery} onChange={setDelivery} aria-label={t("load.deliveryLocation")} placeholder={t("load.anyDestination")} />
+        <LocationSelect
+          variant={fieldVariant}
+          value={delivery}
+          onChange={setDelivery}
+          aria-label={t(isTruck ? "truck.to" : "load.deliveryLocation")}
+          placeholder={t(isTruck ? "truck.anyDirection" : "load.anyDestination")}
+        />
       </div>
       <Button type="submit" variant={isInline ? "secondary" : "primary"} size={isInline ? "sm" : "md"}>
         <Search size={isInline ? 16 : 18} aria-hidden /> {t("common.search")}

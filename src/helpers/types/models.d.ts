@@ -49,6 +49,8 @@ type LoginResult = LoginResponse | PasswordChangeRequiredResponse;
 interface ApiError {
   status?: number;
   error: string | string[];
+  // The server didn't answer in time (no status either)
+  isTimeout?: boolean;
 }
 
 interface ResetPasswordPayload {
@@ -70,11 +72,18 @@ interface ChangePasswordResponse extends AuthTokens {
 // PUT /profile — company name, email, type and country can't be changed here
 interface UpdateProfilePayload {
   companyDescription?: string;
-  companyAddress?: string;
+  city?: string;
+  streetAddress?: string;
+  postalCode?: string; // "" clears it
   phoneNumber?: string;
   whatssAppNumber?: string;
   viberNumber?: string;
+  paymentType?: PaymentType;
+  paymentTimeType?: number; // days after delivery, 1–30; only with "debt"
 }
+
+// How a company pays carriers: cash = at once, debt = `paymentTimeType` days after delivery
+type PaymentType = "cash" | "debt";
 
 // A resolved place, in the shape the API takes for cargo pickUp/delivery
 interface PlaceLocation {
@@ -370,7 +379,8 @@ interface MyCargosParams {
 
 // GET /cargo/board query — radius is in km; currency narrows minPrice/maxPrice
 interface CargoBoardFilters {
-  fromFavorite?: boolean;
+  // Only posts of the companies in the caller's own favorites
+  favoriteCompanies?: boolean;
   pickupLat?: number;
   pickupLng?: number;
   pickupRadius?: number;
@@ -399,6 +409,27 @@ interface BoardFilterValues {
   price: [number, number];
   weight: [number, number];
   volume: [number, number];
+  // Only the caller's favorite companies; missing in filters saved before it existed = off
+  favoriteCompanies?: boolean;
+}
+
+// GET /truck/board query: the same filter, the truck's location as `from` and where it can go as `to`
+interface TruckBoardFilters {
+  favoriteCompanies?: boolean;
+  fromLat?: number;
+  fromLng?: number;
+  fromRadius?: number;
+  toLat?: number;
+  toLng?: number;
+  toRadius?: number;
+  truckType?: string;
+  shipmentType?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minWeight?: number;
+  maxWeight?: number;
+  minVolume?: number;
+  maxVolume?: number;
 }
 
 // A filter saved from the filter sheet, shown as a chip above the Board
@@ -515,15 +546,40 @@ interface CargoDetails {
   review?: { rating: number | null; count: number };
 }
 
-// GET /notification/all item. `data` is free-form (what the notification is about)
+// GET /notification/all item. `data` says what it is about: `screen` (where a tap
+// opens) and its ids. Lists are real arrays here; in a push they are comma-separated
+type NotificationCategory = "account" | "listings" | "matching" | "deals";
 interface AppNotification {
   id: string;
   type: string;
+  category?: NotificationCategory;
   title: string;
   body: string;
   data?: Record<string, unknown> | null;
+  read?: boolean;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
+}
+
+// The categories a person can turn off; `account` always stays on
+type NotificationSettingKey = "listings" | "matching";
+
+// GET / PATCH /notification/settings, per person. `push`: the in-app switch for all
+// pushes (kept across sign-ins); `deviceRegistered`: a device (this browser or a phone) has a token
+interface NotificationSettings {
+  push: boolean;
+  deviceRegistered: boolean;
+  categories: Record<NotificationSettingKey, boolean>;
+}
+
+type NotificationSettingsChange = Partial<Record<NotificationSettingKey | "push", boolean>>;
+
+// POST /tickets ("Contact us"): one-way, our team answers by email
+type FeedbackType = "BUG_REPORT" | "SUGGESTION" | "FEEDBACK";
+interface FeedbackPayload {
+  type: FeedbackType;
+  message: string;
+  context?: { platform: "web"; appVersion?: string; osVersion?: string; device?: string; screen?: string };
 }
 
 // GET /app-config: public settings the admins edit; null = not set yet

@@ -20,12 +20,14 @@ export const defaultFilterValues = (): BoardFilterValues => ({
   price: [...FILTER_BOUNDS.price],
   weight: [...FILTER_BOUNDS.weight],
   volume: [...FILTER_BOUNDS.volume],
+  favoriteCompanies: false,
 });
 
 const isNarrowed = (range: [number, number], bounds: readonly [number, number]) => range[0] > bounds[0] || range[1] < bounds[1];
 
 // True when the values wouldn't narrow the board at all
 export const isEmptyFilter = (v: BoardFilterValues) =>
+  !v.favoriteCompanies &&
   !v.pickup &&
   !v.delivery &&
   !v.truckType &&
@@ -35,7 +37,8 @@ export const isEmptyFilter = (v: BoardFilterValues) =>
   !isNarrowed(v.volume, FILTER_BOUNDS.volume);
 
 // True when every field is still at its default (untouched form)
-export const isDefaultFilter = (v: BoardFilterValues) => JSON.stringify(v) === JSON.stringify(defaultFilterValues());
+// (a filter saved before a field existed gets that field's default)
+export const isDefaultFilter = (v: BoardFilterValues) => JSON.stringify({ ...defaultFilterValues(), ...v }) === JSON.stringify(defaultFilterValues());
 
 // Two filters are the same when they'd send the same query
 export const isSameFilter = (a: BoardFilterValues, b: BoardFilterValues) => JSON.stringify(toBoardQuery(a)) === JSON.stringify(toBoardQuery(b));
@@ -44,6 +47,7 @@ export const isSameFilter = (a: BoardFilterValues, b: BoardFilterValues) => JSON
 export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
   if (!v) return {};
   const query: CargoBoardFilters = {};
+  if (v.favoriteCompanies) query.favoriteCompanies = true;
   if (v.pickup) {
     query.pickupLat = v.pickup.lat;
     query.pickupLng = v.pickup.lng;
@@ -68,6 +72,25 @@ export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
   return query;
 };
 
+// Sheet values → GET /truck/board query params: the same filter, with the
+// truck's location as `from` and where it can go as `to`
+export const toTruckBoardQuery = (v?: BoardFilterValues): TruckBoardFilters => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { pickupLat, pickupLng, pickupRadius, deliveryLat, deliveryLng, deliveryRadius, currency, ...rest } = toBoardQuery(v);
+  const query: TruckBoardFilters = rest;
+  if (pickupLat != null) {
+    query.fromLat = pickupLat;
+    query.fromLng = pickupLng;
+    query.fromRadius = pickupRadius;
+  }
+  if (deliveryLat != null) {
+    query.toLat = deliveryLat;
+    query.toLng = deliveryLng;
+    query.toRadius = deliveryRadius;
+  }
+  return query;
+};
+
 // First part of an address, e.g. "Yerevan, Armenia" → "Yerevan"
 const shortPlace = (place?: PlaceLocation) => place?.address.split(",")[0].trim();
 
@@ -87,5 +110,7 @@ export const getFilterLabel = (v: BoardFilterValues, t: TFunction) => {
     if (isNarrowed(v.weight, FILTER_BOUNDS.weight)) parts.push(t("load.weight"));
     if (isNarrowed(v.volume, FILTER_BOUNDS.volume)) parts.push(t("load.volume"));
   }
+  // Last, so a filter of only prices still names them: "Price · Favorites"
+  if (v.favoriteCompanies) parts.push(t("load.favoritesOnlyChip"));
   return parts.join(" · ");
 };

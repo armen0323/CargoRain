@@ -12,8 +12,12 @@ export const canManageMember = (role: AccountRole | undefined, myMemberId: strin
 // Dispatchers can't edit the company profile, subscribe, or delete the account
 export const isDispatcher = (role?: AccountRole) => role === "dispatcher";
 
-// Only the company account can delete it; admins and dispatchers get a 403
-export const canDeleteAccount = (role?: AccountRole) => role !== "admin" && role !== "dispatcher";
+// The company's own account (not a member). Unknown until the profile loads: treated as the business account
+export const isBusinessAccount = (role?: AccountRole) => role !== "admin" && role !== "dispatcher";
+
+// Only the company account can delete it, edit the profile, ask for company changes or
+// switch email notifications: the API answers members with 403 (requireBusinessAccount)
+export const canDeleteAccount = isBusinessAccount;
 
 // Temporary passwords expire 72 hours after the (latest) invitation
 const INVITE_TTL_MS = 72 * 60 * 60 * 1000;

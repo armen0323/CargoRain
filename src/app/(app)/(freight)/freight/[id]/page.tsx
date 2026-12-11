@@ -7,12 +7,12 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { CompanyLockedNotice, PostedAge, RouteMap } from "@/components/cargo";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
-import { ButtonLink, Button, Card, CardTitle, EmptyState, ErrorState, Separator, Skeleton, Tooltip } from "@/components/ui";
+import { ButtonLink, Button, Card, CardTitle, ErrorState, NotFoundState, Separator, Skeleton, Tooltip } from "@/components/ui";
 import { loadTypes } from "@/consts";
 import { CargoContacts } from "@/features/freight/components/cargo-contacts";
 import { useCargoDetails, useToggleFavorite } from "@/features/freight/hooks/useCargoDetails";
 import { isAccountApproved } from "@/helpers/utils/account-status";
-import { getApiErrorMessage } from "@/helpers/utils/api-error";
+import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
 import {
   formatDuration,
   formatNumber,
@@ -26,6 +26,7 @@ import {
   parsePrice,
 } from "@/helpers/utils/cargo-format";
 import { getPhoneUrl } from "@/helpers/utils/contact-links";
+import { trackContactTap } from "@/services/contact-tap.service";
 import { useAuthStore } from "@/store/auth.store";
 
 function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
@@ -132,12 +133,20 @@ export default function FreightDetailsPage() {
   }
 
   if (error || !cargo) {
-    const isGone = error?.status === 404;
+    const isGone = isNotFoundError(error);
     return (
       <PageContainer>
         <PageHeader title={t("load.loadDetails")} back={back} />
         {isGone ? (
-          <EmptyState title={t("load.notAvailableTitle")} description={t("load.notAvailableDesc")} action={<ButtonLink href="/board">{t("tabs.board")}</ButtonLink>} />
+          <NotFoundState
+            title={t("load.notAvailableTitle")}
+            description={t("load.notAvailableDesc")}
+            action={
+              <ButtonLink href="/board" variant="primary">
+                {t("web.notFoundAction")}
+              </ButtonLink>
+            }
+          />
         ) : (
           <ErrorState description={error ? getApiErrorMessage(error, t) : undefined} onRetry={() => refetch()} isRetrying={isRefetching} />
         )}
@@ -230,7 +239,7 @@ export default function FreightDetailsPage() {
             </div>
             {route?.durationS != null && <p className="text-sm text-muted">{t("load.driveTime", { duration: formatDuration(route.durationS, t) })}</p>}
             {!cargo.isMine && contactPhone && (
-              <ButtonLink href={getPhoneUrl(contactPhone)} size="lg" fullWidth>
+              <ButtonLink href={getPhoneUrl(contactPhone)} size="lg" fullWidth onClick={() => trackContactTap("cargo", cargo.id, "phone")}>
                 <Phone size={18} aria-hidden /> {t("load.callContact")}
               </ButtonLink>
             )}
@@ -271,7 +280,7 @@ export default function FreightDetailsPage() {
                     </div>
                   </>
                 )}
-                <CargoContacts company={cargo.company} postedBy={cargo.postedBy} />
+                <CargoContacts target={{ type: "cargo", id: cargo.id }} company={cargo.company} postedBy={cargo.postedBy} />
               </Card>
             ) : (
               <CompanyLockedNotice />

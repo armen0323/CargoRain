@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LocationSelect } from "@/components/cargo";
-import { Button, Dialog, DialogFooter, Select, Slider, TextField } from "@/components/ui";
+import { Button, Dialog, DialogFooter, Select, Slider, Switch, TextField } from "@/components/ui";
 import { loadTypes, PRICE_CURRENCY_SYMBOL, truckTypes } from "@/consts";
 import { defaultFilterValues, FILTER_BOUNDS, isDefaultFilter, isEmptyFilter } from "@/helpers/utils/board-filters";
 import { formatNumber } from "@/helpers/utils/cargo-format";
-import { useBoardFiltersStore } from "@/store/board-filters.store";
+import { useBoardFilters, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
 interface FiltersDialogProps {
+  board: BoardKind;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   // A saved filter to edit; none = a new filter
@@ -18,30 +19,33 @@ interface FiltersDialogProps {
 
 // Board filters (mobile: app/(modal)/filters.tsx, a page sheet). Save stores the
 // filter as a chip above the list and activates it; editing updates the chip.
-export function FiltersDialog({ isOpen, onOpenChange, filterId }: FiltersDialogProps) {
+export function FiltersDialog({ board, isOpen, onOpenChange, filterId }: FiltersDialogProps) {
   const { t } = useTranslation();
   return (
     <Dialog isOpen={isOpen} onOpenChange={onOpenChange} size="lg" variant="sheet" title={filterId ? t("load.editFilter") : t("common.filters")}>
       {/* Remounted per open, so the form starts from the edited filter (or defaults) */}
-      {isOpen && <FiltersForm key={filterId ?? "new"} filterId={filterId} onDone={() => onOpenChange(false)} />}
+      {isOpen && <FiltersForm key={`${board}-${filterId ?? "new"}`} board={board} filterId={filterId} onDone={() => onOpenChange(false)} />}
     </Dialog>
   );
 }
 
-function FiltersForm({ filterId, onDone }: { filterId?: string | null; onDone: () => void }) {
+function FiltersForm({ board, filterId, onDone }: { board: BoardKind; filterId?: string | null; onDone: () => void }) {
   const { t, i18n } = useTranslation();
-  const { savedFilters, updateFilter, setActiveFilter, saveFilter } = useBoardFiltersStore();
+  const { savedFilters } = useBoardFilters(board);
+  const { updateFilter, setActiveFilter, saveFilter } = useBoardFiltersStore();
   const editing = savedFilters.find((f) => f.id === filterId);
-  const [values, setValues] = useState<BoardFilterValues>(() => editing?.values ?? defaultFilterValues());
+  // A filter saved before a field existed gets that field's default
+  const [values, setValues] = useState<BoardFilterValues>(() => ({ ...defaultFilterValues(), ...editing?.values }));
+  const isTruck = board === "truck";
   const update = (patch: Partial<BoardFilterValues>) => setValues((prev) => ({ ...prev, ...patch }));
   const km = (v: number) => `${v} ${t("common.km")}`;
 
   const onSave = () => {
     if (editing && !isEmptyFilter(values)) {
-      updateFilter(editing.id, values);
-      setActiveFilter(editing.id);
+      updateFilter(board, editing.id, values);
+      setActiveFilter(board, editing.id);
     } else {
-      saveFilter(values);
+      saveFilter(board, values);
     }
     onDone();
   };
@@ -50,15 +54,27 @@ function FiltersForm({ filterId, onDone }: { filterId?: string | null; onDone: (
 
   return (
     <div className="flex flex-col gap-6">
+      <Switch
+        checked={!!values.favoriteCompanies}
+        onCheckedChange={(favoriteCompanies) => update({ favoriteCompanies })}
+        label={
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-base font-medium text-foreground">{t("load.favoritesOnly")}</span>
+            <span className="text-sm text-muted">{t(isTruck ? "load.favoritesOnlyTrucksDesc" : "load.favoritesOnlyDesc")}</span>
+          </span>
+        }
+      />
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-4">
-          <TextField label={t("load.pickUpLocation")}>
-            {(p) => <LocationSelect {...p} value={values.pickup} onChange={(pickup) => update({ pickup })} placeholder={t("load.selectPickupLocation")} />}
+          <TextField label={t(isTruck ? "truck.from" : "load.pickUpLocation")}>
+            {(p) => (
+              <LocationSelect {...p} value={values.pickup} onChange={(pickup) => update({ pickup })} placeholder={t(isTruck ? "truck.selectFrom" : "load.selectPickupLocation")} />
+            )}
           </TextField>
           {/* Radius only matters around a chosen place */}
           {values.pickup && (
             <Slider
-              label={t("load.pickupRadius")}
+              label={t(isTruck ? "truck.fromRadius" : "load.pickupRadius")}
               min={FILTER_BOUNDS.radius[0]}
               max={FILTER_BOUNDS.radius[1]}
               value={values.pickupRadius}
@@ -68,12 +84,19 @@ function FiltersForm({ filterId, onDone }: { filterId?: string | null; onDone: (
           )}
         </div>
         <div className="flex flex-col gap-4">
-          <TextField label={t("load.deliveryLocation")}>
-            {(p) => <LocationSelect {...p} value={values.delivery} onChange={(delivery) => update({ delivery })} placeholder={t("load.selectDeliveryLocation")} />}
+          <TextField label={t(isTruck ? "truck.to" : "load.deliveryLocation")}>
+            {(p) => (
+              <LocationSelect
+                {...p}
+                value={values.delivery}
+                onChange={(delivery) => update({ delivery })}
+                placeholder={t(isTruck ? "truck.anyDirection" : "load.selectDeliveryLocation")}
+              />
+            )}
           </TextField>
           {values.delivery && (
             <Slider
-              label={t("load.deliveryRadius")}
+              label={t(isTruck ? "truck.toRadius" : "load.deliveryRadius")}
               min={FILTER_BOUNDS.radius[0]}
               max={FILTER_BOUNDS.radius[1]}
               value={values.deliveryRadius}

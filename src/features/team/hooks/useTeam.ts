@@ -32,7 +32,7 @@ export const useTeamMember = (id: string) => {
     initialData: () => queryClient.getQueryData<TeamMember[]>(teamQueryKey)?.find((m) => m.id === id),
     initialDataUpdatedAt: () => queryClient.getQueryState(teamQueryKey)?.dataUpdatedAt,
     // 404 = removed meanwhile; no point retrying
-    retry: (count, error) => error.status !== 404 && count < 2,
+    retry: (count, error) => error.status !== 404 && error.status !== 400 && count < 2,
   });
 };
 

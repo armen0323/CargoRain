@@ -15,6 +15,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
+            // A timeout already waited REQUEST_TIMEOUT_MS: one more try, not three (over a minute of spinning).
+            // A 400/404 never succeeds (gone, or a bad id in the link)
+            retry: (failureCount, error) => {
+              const apiError = error as unknown as ApiError | null;
+              if (apiError?.status === 400 || apiError?.status === 404) return false;
+              return failureCount < (apiError?.isTimeout ? 1 : 3);
+            },
             retryDelay: 1000,
             staleTime: 0,
             refetchOnReconnect: true,

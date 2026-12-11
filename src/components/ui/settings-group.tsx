@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { cn } from "@/helpers/utils/cn";
 import { Separator } from "./separator";
+import { Skeleton } from "./skeleton";
 
 // Icon bubble tones from load-board features/account/components/settings-group.tsx
 const TONES = {
@@ -71,8 +72,9 @@ export function SettingsRow({ icon: Icon, tone, label, value, right, href, onCli
 const flatten = (children: ReactNode): ReactNode[] =>
   Children.toArray(children).flatMap((child) => (isValidElement<{ children?: ReactNode }>(child) && child.type === Fragment ? flatten(child.props.children) : [child]));
 
-// A titled group of rows in one surface, separated by inset hairlines
-export function SettingsGroup({ title, children }: { title: ReactNode; children: ReactNode }) {
+// A titled group of rows in one surface, separated by inset hairlines. `note`
+// sits under the surface (how the settings in it behave)
+export function SettingsGroup({ title, note, children }: { title: ReactNode; note?: ReactNode; children: ReactNode }) {
   const rows = flatten(children);
   return (
     <section className="flex flex-col gap-2">
@@ -85,6 +87,18 @@ export function SettingsGroup({ title, children }: { title: ReactNode; children:
           </Fragment>
         ))}
       </div>
+      {note && <p className="px-1 text-sm text-muted">{note}</p>}
     </section>
+  );
+}
+
+// A row while its value loads: icon bubble, label and the switch / chevron, at the row's height
+export function SettingsRowSkeleton({ hasSwitch }: { hasSwitch?: boolean }) {
+  return (
+    <div className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5" aria-hidden>
+      <Skeleton className="size-9 rounded-full" />
+      <Skeleton className="h-4 w-40 max-w-full flex-1 sm:flex-none" />
+      <Skeleton className={hasSwitch ? "ms-auto h-6 w-12 rounded-full" : "ms-auto size-4"} />
+    </div>
   );
 }

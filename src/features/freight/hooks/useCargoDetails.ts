@@ -9,14 +9,14 @@ import { cargoQueryKey } from "./useAddCargo";
 export const cargoDetailsKey = (id: string, locale: string) => [...cargoQueryKey, "details", id, locale] as const;
 
 // GET /cargo/{id}. Place names come in the request language, so the locale is in the key.
-// 404 (gone, or not visible to this account) is final — don't retry it
+// 404 (gone, or not visible to this account) and 400 (not a GUID) are final — don't retry them
 export const useCargoDetails = (id: string) => {
   const locale = useSettingsStore((s) => s.locale);
   return useQuery<CargoDetails, ApiError>({
     queryKey: cargoDetailsKey(id, locale),
     queryFn: () => cargoService.getCargo(id),
     enabled: !!id,
-    retry: (count, error) => error.status !== 404 && count < 2,
+    retry: (count, error) => error.status !== 404 && error.status !== 400 && count < 2,
   });
 };
 

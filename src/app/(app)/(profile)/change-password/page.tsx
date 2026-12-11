@@ -46,28 +46,26 @@ export default function ChangePasswordPage() {
   );
 
   return (
-    <PageContainer className="items-center">
-      <div className="flex w-full max-w-xl flex-col gap-6">
-        <PageHeader title={t("auth.changePassword")} description={t("auth.changePasswordSubTitle")} back={{ href: "/account", label: t("tabs.account") }} />
-        <Card>
-          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-            <PasswordField
-              control={control}
-              name="currentPassword"
-              label={t("auth.oldPassword")}
-              placeholder={t("auth.enterYourOldPassword")}
-              autoComplete="current-password"
-              autoFocus
-            />
-            <PasswordField control={control} name="newPassword" label={t("auth.newPassword")} placeholder={t("auth.enterYourNewPassword")} autoComplete="new-password" />
-            <PasswordRules password={newPassword} />
-            <PasswordField control={control} name="confirmPassword" label={t("auth.confirmPassword")} placeholder={t("auth.enterYourNewPassword")} autoComplete="new-password" />
-            <Button type="submit" isLoading={isPending} className="self-end">
-              {t("auth.changePassword")}
-            </Button>
-          </form>
-        </Card>
-      </div>
+    <PageContainer size="form">
+      <PageHeader title={t("auth.changePassword")} description={t("auth.changePasswordSubTitle")} back={{ href: "/account", label: t("tabs.account") }} />
+      <Card>
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+          <PasswordField
+            control={control}
+            name="currentPassword"
+            label={t("auth.oldPassword")}
+            placeholder={t("auth.enterYourOldPassword")}
+            autoComplete="current-password"
+            autoFocus
+          />
+          <PasswordField control={control} name="newPassword" label={t("auth.newPassword")} placeholder={t("auth.enterYourNewPassword")} autoComplete="new-password" />
+          <PasswordRules password={newPassword} />
+          <PasswordField control={control} name="confirmPassword" label={t("auth.confirmPassword")} placeholder={t("auth.enterYourNewPassword")} autoComplete="new-password" />
+          <Button type="submit" isLoading={isPending} className="self-end">
+            {t("auth.changePassword")}
+          </Button>
+        </form>
+      </Card>
     </PageContainer>
   );
 }

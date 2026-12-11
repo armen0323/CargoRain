@@ -15,11 +15,16 @@ interface User {
   country?: string;
   // Not in the documented GET /profile schema yet; same name as on register
   companyRegistrationNumber?: string;
-  companyAddress?: string;
+  // The legal address (GET /profile), as given on sign-up
+  city?: string | null;
+  streetAddress?: string | null;
+  postalCode?: string | null;
+  // How the company pays carriers (asked of companies that post loads)
+  paymentType?: PaymentType | null;
+  paymentTimeType?: number | null;
   whatssAppNumber?: string;
   viberNumber?: string;
   isEmailNotification?: boolean;
-  isPushNotification?: boolean;
   companyDescription?: string;
   // GET /profile: who is signed in — the company itself, or one of its members
   account?: ProfileAccount;

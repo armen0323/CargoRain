@@ -7,91 +7,102 @@ import { localJSONStorage } from "../helpers/utils/zustant-storage";
 // Keeps the chip row short; the oldest filter drops off first
 const MAX_SAVED_FILTERS = 10;
 
-interface BoardFiltersState {
+// Which board a filter belongs to: the cargo board (loads) or the carrier board
+// (free trucks). Combo companies see both, each with its own filters and sort
+export type BoardKind = "cargo" | "truck";
+
+interface BoardFilters {
   savedFilters: SavedFilter[];
   activeFilterId: string | null; // null = "All", no filter
   sort: BoardSort;
-
-  addFilter: (values: BoardFilterValues) => string;
-  updateFilter: (id: string, values: BoardFilterValues) => void;
-  removeFilter: (id: string) => void;
-  setActiveFilter: (id: string | null) => void;
-  // Adds the filter (or reuses an identical one) and makes it active
-  saveFilter: (values: BoardFilterValues) => void;
-  setSort: (sort: BoardSort) => void;
 }
 
-// Saved Board filters, persisted in localStorage (browser only, no backend endpoint yet)
+const emptyBoard = (): BoardFilters => ({ savedFilters: [], activeFilterId: null, sort: DEFAULT_BOARD_SORT });
+
+interface BoardFiltersState {
+  boards: Record<BoardKind, BoardFilters>;
+
+  addFilter: (board: BoardKind, values: BoardFilterValues) => string;
+  updateFilter: (board: BoardKind, id: string, values: BoardFilterValues) => void;
+  removeFilter: (board: BoardKind, id: string) => void;
+  setActiveFilter: (board: BoardKind, id: string | null) => void;
+  // Adds the filter (or reuses an identical one) and makes it active
+  saveFilter: (board: BoardKind, values: BoardFilterValues) => void;
+  setSort: (board: BoardKind, sort: BoardSort) => void;
+}
+
+// Saved Board filters per board, persisted in localStorage (browser only, no
+// backend endpoint yet). Mobile: store/board-filters.store.ts
 export const useBoardFiltersStore = create<BoardFiltersState>()(
   persist(
-    (set, get) => ({
-      savedFilters: [],
-      activeFilterId: null,
-      sort: DEFAULT_BOARD_SORT,
+    (set, get) => {
+      const patch = (board: BoardKind, fn: (b: BoardFilters) => Partial<BoardFilters>) =>
+        set((state) => ({ boards: { ...state.boards, [board]: { ...state.boards[board], ...fn(state.boards[board]) } } }));
 
-      addFilter: (values) => {
-        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        set((state) => ({
-          savedFilters: [{ id, createdAt: new Date().toISOString(), values }, ...state.savedFilters].slice(0, MAX_SAVED_FILTERS),
-        }));
-        return id;
-      },
-      updateFilter: (id, values) =>
-        set((state) => ({
-          savedFilters: state.savedFilters.map((f) => (f.id === id ? { ...f, values } : f)),
-        })),
-      removeFilter: (id) =>
-        set((state) => ({
-          savedFilters: state.savedFilters.filter((f) => f.id !== id),
-          activeFilterId: state.activeFilterId === id ? null : state.activeFilterId,
-        })),
-      setActiveFilter: (activeFilterId) => set({ activeFilterId }),
-      setSort: (sort) => set({ sort }),
-      saveFilter: (values) => {
-        // Nothing narrows the board → just show everything
-        if (isEmptyFilter(values)) return set({ activeFilterId: null });
-        const existing = get().savedFilters.find((f) => isSameFilter(f.values, values));
-        set({ activeFilterId: existing?.id ?? get().addFilter(values) });
-      },
-    }),
+      return {
+        boards: { cargo: emptyBoard(), truck: emptyBoard() },
+
+        addFilter: (board, values) => {
+          const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          patch(board, (b) => ({ savedFilters: [{ id, createdAt: new Date().toISOString(), values }, ...b.savedFilters].slice(0, MAX_SAVED_FILTERS) }));
+          return id;
+        },
+        updateFilter: (board, id, values) => patch(board, (b) => ({ savedFilters: b.savedFilters.map((f) => (f.id === id ? { ...f, values } : f)) })),
+        removeFilter: (board, id) =>
+          patch(board, (b) => ({ savedFilters: b.savedFilters.filter((f) => f.id !== id), activeFilterId: b.activeFilterId === id ? null : b.activeFilterId })),
+        setActiveFilter: (board, activeFilterId) => patch(board, () => ({ activeFilterId })),
+        setSort: (board, sort) => patch(board, () => ({ sort })),
+        saveFilter: (board, values) => {
+          // Nothing narrows the board → just show everything
+          if (isEmptyFilter(values)) return patch(board, () => ({ activeFilterId: null }));
+          const existing = get().boards[board].savedFilters.find((f) => isSameFilter(f.values, values));
+          const id = existing?.id ?? get().addFilter(board, values);
+          patch(board, () => ({ activeFilterId: id }));
+        },
+      };
+    },
     {
       name: "board-filters",
       storage: localJSONStorage,
       // v1: sort values became the API's (`priceHigh` → `price_desc`); an old
       // value sent as-is would get a 400 from GET /cargo/board.
       // v2: the price slider's max dropped from 1,000,000 to 100,000; saved
-      // prices are clamped into the new bounds so the slider can show them
-      version: 2,
+      // prices are clamped into the new bounds so the slider can show them.
+      // v3: filters are kept per board; the ones saved before were the cargo board's
+      version: 3,
       migrate: (persisted, version) => {
-        const state = persisted as Partial<BoardFiltersState> & {
-          sort?: string;
-        };
+        const state = persisted as Partial<BoardFilters> & { sort?: string; boards?: Record<BoardKind, BoardFilters> };
         if (version < 1) {
-          const renamed: Record<string, BoardSort> = {
-            priceHigh: "price_desc",
-            priceLow: "price_asc",
-          };
+          const renamed: Record<string, BoardSort> = { priceHigh: "price_desc", priceLow: "price_asc" };
           state.sort = renamed[state.sort ?? ""] ?? state.sort;
-          if (!boardSortOptions.some((o) => o.value === state.sort)) {
-            state.sort = DEFAULT_BOARD_SORT;
-          }
+          if (!boardSortOptions.some((o) => o.value === state.sort)) state.sort = DEFAULT_BOARD_SORT;
         }
         if (version < 2) {
           const [min, max] = FILTER_BOUNDS.price;
           const clamp = (n: number) => Math.min(Math.max(n, min), max);
-          state.savedFilters = state.savedFilters?.map((f) => ({
-            ...f,
-            values: {
-              ...f.values,
-              price: [clamp(f.values.price[0]), clamp(f.values.price[1])],
-            },
-          }));
+          state.savedFilters = state.savedFilters?.map((f) => ({ ...f, values: { ...f.values, price: [clamp(f.values.price[0]), clamp(f.values.price[1])] } }));
         }
-        return state as BoardFiltersState;
+        if (version < 3) {
+          const cargo: BoardFilters = {
+            savedFilters: state.savedFilters ?? [],
+            activeFilterId: state.activeFilterId ?? null,
+            sort: (state.sort as BoardSort | undefined) ?? DEFAULT_BOARD_SORT,
+          };
+          return { boards: { cargo, truck: emptyBoard() } } as BoardFiltersState;
+        }
+        return state as unknown as BoardFiltersState;
       },
     },
   ),
 );
 
-// The values of the active saved filter, or undefined for "All"
-export const useActiveFilterValues = () => useBoardFiltersStore((s) => s.savedFilters.find((f) => f.id === s.activeFilterId)?.values);
+// One board's saved filters, active filter and sort
+export const useBoardFilters = (board: BoardKind) => useBoardFiltersStore((s) => s.boards[board]);
+
+// The values of the board's active saved filter, or undefined for "All".
+// A filter saved before a field existed gets that field's default
+export const useActiveFilterValues = (board: BoardKind) =>
+  useBoardFiltersStore((s) => {
+    const { savedFilters, activeFilterId } = s.boards[board];
+    return savedFilters.find((f) => f.id === activeFilterId)?.values;
+  });

@@ -53,7 +53,7 @@ export function StepForm<T extends FieldValues, S extends string>({ form, steps,
 
   return (
     <FormProvider {...form}>
-      <Card className="flex w-full max-w-2xl flex-col gap-6 sm:p-6">
+      <Card className="flex w-full flex-col gap-6 sm:p-6">
         <div className="flex flex-col gap-3">
           <p className="text-sm font-medium text-muted" aria-live="polite">
             {t("auth.stepOf", { current: step + 1, total })}
@@ -101,7 +101,7 @@ export function StepForm<T extends FieldValues, S extends string>({ form, steps,
 // the edit pages don't jump when the post they edit arrives
 export function StepFormSkeleton({ fields = 3 }: { fields?: number }) {
   return (
-    <Card className="flex w-full max-w-2xl flex-col gap-6 sm:p-6" aria-busy>
+    <Card className="flex w-full flex-col gap-6 sm:p-6" aria-busy>
       <div className="flex flex-col gap-3">
         <Skeleton className="h-5 w-24" />
         <Skeleton className="h-1.5 w-full rounded-full" />

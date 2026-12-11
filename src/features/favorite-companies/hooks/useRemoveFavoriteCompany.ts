@@ -3,7 +3,7 @@ import { companyService } from "@/services/company.service";
 import { InfiniteData, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
-import { favoriteCompaniesQueryKey } from "./useFavoriteCompanies";
+import { favoriteCompaniesQueryKey, invalidateFavoriteBoards } from "./useFavoriteCompanies";
 
 type FavoritesData = InfiniteData<PaginatedResponse<FavoriteCompany>>;
 
@@ -55,6 +55,7 @@ const useRemoveFavoriteCompany = () => {
       queryClient.invalidateQueries({ queryKey: key });
       // The profile heart carries `isFavorite`
       queryClient.invalidateQueries({ queryKey: ["company", "profile"] });
+      invalidateFavoriteBoards(queryClient);
     },
   });
 };

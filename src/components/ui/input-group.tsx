@@ -26,7 +26,7 @@ export function InputGroup({ variant, start, end, className, ...props }: InputGr
       })}
     >
       {start && <span className="flex shrink-0 items-center text-muted">{start}</span>}
-      <input className="h-full min-w-0 flex-1 bg-transparent py-3 outline-none placeholder:text-field-placeholder disabled:cursor-not-allowed" {...props} />
+      <input className="h-full min-w-0 flex-1 bg-transparent py-3 text-ellipsis outline-none placeholder:text-field-placeholder disabled:cursor-not-allowed" {...props} />
       {end && <span className="flex shrink-0 items-center text-sm text-muted">{end}</span>}
     </div>
   );

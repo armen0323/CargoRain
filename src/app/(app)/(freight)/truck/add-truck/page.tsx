@@ -11,10 +11,8 @@ export default function AddTruckPage() {
   const { t } = useTranslation();
   const { mutate: addTruck, isPending } = useAddTruck();
   return (
-    <PageContainer className="items-center">
-      <div className="w-full max-w-2xl">
-        <PageHeader title={t("load.addTruck")} back={{ href: "/board", label: t("tabs.board") }} />
-      </div>
+    <PageContainer size="form">
+      <PageHeader title={t("load.addTruck")} back={{ href: "/board", label: t("tabs.board") }} />
       <TruckForm defaultValues={emptyTruckFormValues} onSubmit={(values) => addTruck(toAddTruckPayload(values))} isPending={isPending} submitLabel={t("truck.postTruck")} />
     </PageContainer>
   );

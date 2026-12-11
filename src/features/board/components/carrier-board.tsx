@@ -7,13 +7,18 @@ import { EmptyState, ErrorState, InfiniteLoader } from "@/components/ui";
 import { TruckFavoriteButton } from "@/features/truck/components/truck-favorite-button";
 import useTruckBoard from "@/features/truck/hooks/useTruckBoard";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
+import { toTruckBoardQuery } from "@/helpers/utils/board-filters";
+import { useActiveFilterValues, useBoardFilters } from "@/store/board-filters.store";
 import { boardCards, boardList } from "./cargo-board";
 
 // Free trucks other companies posted: what customers browse (mobile: board/carrier-board.tsx),
-// from GET /truck/board
+// from GET /truck/board. The truck board's own active saved filter and sort drive the query
 export function CarrierBoard() {
   const { t } = useTranslation();
-  const { data, error, isPending, isError, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = useTruckBoard();
+  const activeFilter = useActiveFilterValues("truck");
+  const query = useMemo(() => toTruckBoardQuery(activeFilter), [activeFilter]);
+  const { sort } = useBoardFilters("truck");
+  const { data, error, isPending, isError, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = useTruckBoard(query, sort);
   const columns = [t("web.boardColumns.date"), t("load.route"), t("web.boardColumns.truck"), t("web.boardColumns.company"), t("truck.price")] as const;
   const trucks = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
 
@@ -35,7 +40,13 @@ export function CarrierBoard() {
   }
   if (isError && !trucks.length)
     return <ErrorState title={t("truck.boardLoadFailed")} description={getApiErrorMessage(error, t)} onRetry={() => refetch()} isRetrying={isRefetching} />;
-  if (!trucks.length) return <EmptyState title={t("truck.boardEmptyTitle")} description={t("web.trucksEmptyDesc")} />;
+  if (!trucks.length) {
+    return activeFilter ? (
+      <EmptyState title={t("truck.noMatchingTrucksTitle")} description={t("truck.noMatchingTrucksDesc")} />
+    ) : (
+      <EmptyState title={t("truck.boardEmptyTitle")} description={t("web.trucksEmptyDesc")} />
+    );
+  }
   return (
     <div className="flex flex-col">
       <div className={boardCards}>

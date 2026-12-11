@@ -45,7 +45,7 @@ class TruckService {
   }
 
   // Other companies' active posts, newest first by default
-  async getBoard(params: TruckListParams): Promise<PaginatedResponse<Truck>> {
+  async getBoard(params: TruckListParams & TruckBoardFilters): Promise<PaginatedResponse<Truck>> {
     try {
       const response = await api.get<PaginatedResponse<Truck>>(EndpointsEnum.truckBoard, { params });
       return response.data;

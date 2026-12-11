@@ -2,7 +2,7 @@ import { AxiosError, create } from "axios";
 import { EndpointsEnum } from "../enums/endpoints.enum";
 import { useAuthStore } from "../store/auth.store";
 import { useSettingsStore } from "../store/settings.store";
-import { BASE_URL, DEFAULT_HEADERS } from "./const";
+import { BASE_URL, DEFAULT_HEADERS, REQUEST_TIMEOUT_MS } from "./const";
 
 const AUTH_ENDPOINTS: string[] = [
   EndpointsEnum.login,
@@ -24,11 +24,13 @@ interface FailedRequest {
 export const api = create({
   baseURL: BASE_URL,
   headers: { ...DEFAULT_HEADERS },
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 const refreshApi = create({
   baseURL: BASE_URL,
   headers: { ...DEFAULT_HEADERS },
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 // The API localizes its messages via `lang-x` and names Armenian "arm", not "hy"

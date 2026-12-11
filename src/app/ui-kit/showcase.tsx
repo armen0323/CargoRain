@@ -53,6 +53,7 @@ import {
   Alert,
   Animation,
   Avatar,
+  CountBadge,
   Button,
   Checkbox,
   DatePicker,
@@ -62,6 +63,7 @@ import {
   DialogFooter,
   EmptyState,
   ErrorState,
+  NotFoundState,
   FormGrid,
   Input,
   InputGroup,
@@ -78,6 +80,7 @@ import {
   Select,
   SettingsGroup,
   SettingsRow,
+  SettingsRowSkeleton,
   Skeleton,
   Slider,
   StepProgress,
@@ -366,6 +369,22 @@ export function UiKitShowcase() {
           <StatTile value={2} label="Invited" tone="warning" />
           <StatTile value={1} label="Disabled" tone="danger" />
         </div>
+      </Section>
+
+      <Section title="Count badge" note="Unread notifications: on the bell, the sidebar link, and a dot on each unread item. Nothing shows for 0; above 99 it reads 99+.">
+        <Row>
+          <CountBadge count={3} label="3 unread" />
+          <CountBadge count={42} />
+          <CountBadge count={240} />
+          <CountBadge count={0} />
+          <CountBadge variant="dot" label="Unread" />
+          <span className="relative inline-flex">
+            <Button variant="tertiary" isIconOnly aria-label="Notifications">
+              <Bell size={18} aria-hidden />
+            </Button>
+            <CountBadge count={5} className="absolute -top-1 -right-1" />
+          </span>
+        </Row>
       </Section>
 
       <Section title="Alerts">
@@ -927,6 +946,13 @@ export function UiKitShowcase() {
             <SettingsRow icon={LogOut} tone="red" label="Log out" isDestructive onClick={() => setConfirmOpen(true)} />
           </SettingsGroup>
         </div>
+        <div className="max-w-xl">
+          <SettingsGroup title="Loading, with a note" note="Pushes for listings and matches wait for 08:00 during quiet hours.">
+            <SettingsRowSkeleton hasSwitch />
+            <SettingsRowSkeleton hasSwitch />
+            <SettingsRowSkeleton />
+          </SettingsGroup>
+        </div>
       </Section>
 
       <Section title="Loading, empty, error">
@@ -957,6 +983,9 @@ export function UiKitShowcase() {
               }}
               isRetrying={retrying}
             />
+          </Surface>
+          <Surface className="md:col-span-2">
+            <NotFoundState title="This load is no longer available" description="The link may be broken, or it was removed." action={<Button>Go to the board</Button>} />
           </Surface>
         </div>
         <Row>

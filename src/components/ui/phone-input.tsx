@@ -2,7 +2,6 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import type { ComponentProps } from "react";
-import { cn } from "@/helpers/utils/cn";
 import { InputGroup } from "./input-group";
 import { Menu } from "./menu";
 
@@ -54,44 +53,46 @@ export function PhoneInput({ value, onValueChange, dialCode, onDialCodeChange, d
     <InputGroup
       {...props}
       type="tel"
-      inputMode="tel"
+      inputMode="numeric"
       autoComplete="tel-national"
       disabled={disabled}
       value={value}
-      onChange={(e) => onValueChange(e.target.value)}
+      // Digits only: letters, spaces and symbols (typed or pasted) are dropped, so the API pattern ^\+?[0-9]+$ always holds
+      onChange={(e) => onValueChange(e.target.value.replace(/\D/g, ""))}
       start={
-        <Menu
-          label={dialCodeLabel}
-          trigger={(p) => (
-            <button
-              {...p}
-              type="button"
-              disabled={disabled}
-              aria-label={`${dialCodeLabel}: ${dialCode.label} ${dialCode.code}`}
-              className={cn(
-                "-ml-1 flex h-8 items-center gap-1 rounded-lg pr-2 pl-1 text-sm font-medium text-foreground transition-colors hover:bg-default-soft disabled:pointer-events-none",
-                "border-r border-separator",
-              )}
-            >
-              <span aria-hidden className="text-base">
-                {dialCode.flag}
-              </span>
-              <span className="tabular-nums">{dialCode.code}</span>
-              <ChevronDown size={14} className="text-muted" aria-hidden />
-            </button>
-          )}
-          items={DIAL_CODES.map((d) => ({
-            key: d.value,
-            icon: <span aria-hidden>{d.flag}</span>,
-            label: (
-              <>
-                {d.label} <span className="text-muted tabular-nums">{d.code}</span>
-              </>
-            ),
-            end: d.value === dialCode.value ? <Check size={16} aria-hidden /> : undefined,
-            onSelect: () => onDialCodeChange(d),
-          }))}
-        />
+        <>
+          <Menu
+            label={dialCodeLabel}
+            trigger={(p) => (
+              <button
+                {...p}
+                type="button"
+                disabled={disabled}
+                aria-label={`${dialCodeLabel}: ${dialCode.label} ${dialCode.code}`}
+                className="-ml-1.5 flex h-9 items-center gap-1.5 rounded-xl px-1.5 text-sm font-medium text-foreground transition-colors hover:bg-default-soft disabled:pointer-events-none"
+              >
+                <span aria-hidden className="text-base">
+                  {dialCode.flag}
+                </span>
+                <span className="tabular-nums">{dialCode.code}</span>
+                <ChevronDown size={14} className="text-muted" aria-hidden />
+              </button>
+            )}
+            items={DIAL_CODES.map((d) => ({
+              key: d.value,
+              icon: <span aria-hidden>{d.flag}</span>,
+              label: (
+                <>
+                  {d.label} <span className="text-muted tabular-nums">{d.code}</span>
+                </>
+              ),
+              end: d.value === dialCode.value ? <Check size={16} aria-hidden /> : undefined,
+              onSelect: () => onDialCodeChange(d),
+            }))}
+          />
+          {/* A straight hairline between the code and the number (a border on the rounded button curved like a bracket) */}
+          <span aria-hidden className="ml-1.5 h-5 w-px bg-separator" />
+        </>
       }
     />
   );

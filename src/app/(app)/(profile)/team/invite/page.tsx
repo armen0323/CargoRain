@@ -67,98 +67,96 @@ export default function InviteMemberPage() {
   const fieldError = (message?: string) => message && t(message);
 
   return (
-    <PageContainer className="items-center">
-      <div className="flex w-full max-w-2xl flex-col gap-6">
-        <PageHeader title={t("account.team.inviteTitle")} description={t("account.team.inviteSubtitle")} back={{ href: "/team", label: t("account.team.title") }} />
-        {invited ? (
-          <InviteSent
-            member={invited}
-            onInviteAnother={() => {
-              reset(DEFAULTS);
-              setInvited(null);
-            }}
-          />
-        ) : (
-          <Card>
-            <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-              {INVITABLE_ROLES.length > 1 && (
-                <Controller
-                  control={control}
-                  name="role"
-                  render={({ field }) => (
-                    <fieldset className="flex flex-col gap-2">
-                      <legend className="mb-2 text-xs font-medium text-foreground">{t("account.team.role")}</legend>
-                      <RadioGroup<MemberRole>
+    <PageContainer size="form">
+      <PageHeader title={t("account.team.inviteTitle")} description={t("account.team.inviteSubtitle")} back={{ href: "/team", label: t("account.team.title") }} />
+      {invited ? (
+        <InviteSent
+          member={invited}
+          onInviteAnother={() => {
+            reset(DEFAULTS);
+            setInvited(null);
+          }}
+        />
+      ) : (
+        <Card>
+          <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+            {INVITABLE_ROLES.length > 1 && (
+              <Controller
+                control={control}
+                name="role"
+                render={({ field }) => (
+                  <fieldset className="flex flex-col gap-2">
+                    <legend className="mb-2 text-xs font-medium text-foreground">{t("account.team.role")}</legend>
+                    <RadioGroup<MemberRole>
+                      value={field.value}
+                      onChange={field.onChange}
+                      options={INVITABLE_ROLES.map((role) => {
+                        const Icon = ROLE_ICONS[role];
+                        return { value: role, label: t(`account.team.roles.${role}`), description: t(`account.team.roleDescriptions.${role}`), icon: <Icon size={20} /> };
+                      })}
+                    />
+                  </fieldset>
+                )}
+              />
+            )}
+            <FormGrid>
+              <Controller
+                control={control}
+                name="fullName"
+                render={({ field, fieldState }) => (
+                  <TextField
+                    label={t("account.team.fullName")}
+                    isRequired
+                    description={t("account.team.fullNameHint")}
+                    error={fieldError(fieldState.error?.message)}
+                    className="col-span-full"
+                  >
+                    {(p) => <Input {...p} {...field} autoComplete="name" placeholder={t("account.team.enterFullName")} autoFocus />}
+                  </TextField>
+                )}
+              />
+              <Controller
+                control={control}
+                name="email"
+                render={({ field, fieldState }) => (
+                  <TextField label={t("auth.email")} isRequired error={fieldError(fieldState.error?.message)}>
+                    {(p) => <InputGroup {...p} {...field} start={<Mail size={18} aria-hidden />} type="email" autoComplete="email" placeholder={t("auth.enterYourEmail")} />}
+                  </TextField>
+                )}
+              />
+              <Controller
+                control={control}
+                name="phone"
+                render={({ field, fieldState }) => (
+                  <TextField label={t("account.team.phone")} isRequired error={fieldError(fieldState.error?.message)}>
+                    {(p) => (
+                      <PhoneInput
+                        {...p}
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
                         value={field.value}
-                        onChange={field.onChange}
-                        options={INVITABLE_ROLES.map((role) => {
-                          const Icon = ROLE_ICONS[role];
-                          return { value: role, label: t(`account.team.roles.${role}`), description: t(`account.team.roleDescriptions.${role}`), icon: <Icon size={20} /> };
-                        })}
+                        onValueChange={field.onChange}
+                        placeholder={t("account.team.enterPhone")}
+                        dialCode={dialCode}
+                        dialCodeLabel={t("web.countryCode")}
+                        onDialCodeChange={setDialCode}
                       />
-                    </fieldset>
-                  )}
-                />
-              )}
-              <FormGrid>
-                <Controller
-                  control={control}
-                  name="fullName"
-                  render={({ field, fieldState }) => (
-                    <TextField
-                      label={t("account.team.fullName")}
-                      isRequired
-                      description={t("account.team.fullNameHint")}
-                      error={fieldError(fieldState.error?.message)}
-                      className="col-span-full"
-                    >
-                      {(p) => <Input {...p} {...field} autoComplete="name" placeholder={t("account.team.enterFullName")} autoFocus />}
-                    </TextField>
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="email"
-                  render={({ field, fieldState }) => (
-                    <TextField label={t("auth.email")} isRequired error={fieldError(fieldState.error?.message)}>
-                      {(p) => <InputGroup {...p} {...field} start={<Mail size={18} aria-hidden />} type="email" autoComplete="email" placeholder={t("auth.enterYourEmail")} />}
-                    </TextField>
-                  )}
-                />
-                <Controller
-                  control={control}
-                  name="phone"
-                  render={({ field, fieldState }) => (
-                    <TextField label={t("account.team.phone")} isRequired error={fieldError(fieldState.error?.message)}>
-                      {(p) => (
-                        <PhoneInput
-                          {...p}
-                          name={field.name}
-                          ref={field.ref}
-                          onBlur={field.onBlur}
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          placeholder={t("account.team.enterPhone")}
-                          dialCode={dialCode}
-                          dialCodeLabel={t("web.countryCode")}
-                          onDialCodeChange={setDialCode}
-                        />
-                      )}
-                    </TextField>
-                  )}
-                />
-              </FormGrid>
-              <p className="flex gap-3 rounded-2xl bg-surface-secondary p-4 text-sm text-muted">
-                <Lock size={18} className="mt-0.5 shrink-0 text-accent-strong" aria-hidden />
-                {t("account.team.passwordPrivacyNote")}
-              </p>
-              <Button type="submit" isLoading={isPending} className="self-end">
-                {t("account.team.sendInvitation")}
-              </Button>
-            </form>
-          </Card>
-        )}
-      </div>
+                    )}
+                  </TextField>
+                )}
+              />
+            </FormGrid>
+            <p className="flex gap-3 rounded-2xl bg-surface-secondary p-4 text-sm text-muted">
+              <Lock size={18} className="mt-0.5 shrink-0 text-accent-strong" aria-hidden />
+              {t("account.team.passwordPrivacyNote")}
+            </p>
+            <Button type="submit" isLoading={isPending} className="self-end">
+              {t("account.team.sendInvitation")}
+            </Button>
+          </form>
+        </Card>
+      )}
     </PageContainer>
   );
 }

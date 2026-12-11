@@ -36,6 +36,8 @@ export enum EndpointsEnum {
   legal = "/legal",
   // Swagger lists these as /all, /{id}, /read/{id}; the server mounts them under /notification
   notifications = "/notification",
+  tickets = "/tickets",
+  contactTaps = "/contact-taps",
   appConfig = "/app-config",
   companyChangeRequests = "/company-change-requests",
   companyChangeRequestCurrent = "/company-change-requests/current",

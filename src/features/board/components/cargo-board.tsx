@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, InfiniteLoader } from "@/components/ui";
 import useCargoBoard from "@/features/board/hooks/useCargoBoard";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { toBoardQuery } from "@/helpers/utils/board-filters";
-import { useActiveFilterValues, useBoardFiltersStore } from "@/store/board-filters.store";
+import { useActiveFilterValues, useBoardFilters } from "@/store/board-filters.store";
 
 export const boardGrid = "grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3";
 // The Board itself: cards below xl (as on mobile; at lg the sidebar leaves too little
@@ -19,9 +19,9 @@ export const boardList = "max-xl:hidden";
 // The active saved filter and the sort drive the query; the server sorts.
 export function CargoBoard() {
   const { t } = useTranslation();
-  const activeFilter = useActiveFilterValues();
+  const activeFilter = useActiveFilterValues("cargo");
   const query = useMemo(() => toBoardQuery(activeFilter), [activeFilter]);
-  const sort = useBoardFiltersStore((s) => s.sort);
+  const { sort } = useBoardFilters("cargo");
   const columns = [t("web.boardColumns.date"), t("load.route"), t("web.boardColumns.load"), t("web.boardColumns.company"), t("load.price")] as const;
   const { data, error, isPending, isError, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = useCargoBoard(query, sort);
   const cargos = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
