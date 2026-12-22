@@ -24,7 +24,14 @@ export function LanguageRow() {
 
   return (
     <>
-      <SettingsRow icon={Globe} tone="teal" label={t("account.language")} value={`${current.flag} ${current.native}`} onClick={() => setIsOpen(true)} />
+      <SettingsRow
+        icon={Globe}
+        tone="teal"
+        label={t("account.language")}
+        description={t("account.rows.language")}
+        value={`${current.flag} ${current.native}`}
+        onClick={() => setIsOpen(true)}
+      />
       <Dialog isOpen={isOpen} onOpenChange={setIsOpen} variant="sheet" title={t("account.chooseLanguage")} description={t("account.chooseLanguageDesc")}>
         <LanguagePicker value={locale} onChange={select} aria-label={t("account.chooseLanguage")} />
       </Dialog>

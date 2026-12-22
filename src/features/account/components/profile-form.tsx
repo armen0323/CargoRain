@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Banknote, CalendarClock, Pencil } from "lucide-react";
+import { Banknote, CalendarClock, FileText, Globe, Mail, MapPin, Pencil, Phone, ShieldCheck, Store, Wallet, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -9,26 +9,30 @@ import {
   Alert,
   Button,
   Card,
-  CardTitle,
+  CardIconHeader,
   type DialCodeOption,
   FormGrid,
   Input,
-  InputGroup,
+  IconBadge,
+  type IconTone,
   joinPhoneNumber,
   PhoneInput,
   RadioGroup,
   splitPhoneNumber,
   TextArea,
   TextField,
-  Tooltip,
 } from "@/components/ui";
-import { ChangeRequestDialog, companyChangeLabelKey } from "@/features/account/components/company-change/change-request-dialog";
+import { SaveBar } from "@/components/layout/app-shell";
+import { ChangeRequestDialog } from "@/features/account/components/company-change/change-request-dialog";
 import { ChangeRequestStatus } from "@/features/account/components/company-change/change-request-status";
 import { useCurrentCompanyChange } from "@/features/account/hooks/useCompanyChangeRequest";
 import useUpdateProfile from "@/features/account/hooks/useUpdateProfile";
+import { cn } from "@/helpers/utils/cn";
 import { isBusinessAccount } from "@/features/team/permissions";
 import type { CompanyChangeKey } from "@/schema/company-change.schema";
 import { COMPANY_DESCRIPTION_MAX, createProfileSchema, PAYMENT_DAYS_MAX, stripPhone, type ProfileFormValues } from "@/schema/profile.schema";
+
+const cardClass = "flex min-w-0 flex-col gap-5 border border-border/60 max-sm:p-4";
 
 type PhoneField = "phoneNumber" | "whatssAppNumber" | "viberNumber";
 type DialCodes = Record<PhoneField, DialCodeOption>;
@@ -88,7 +92,8 @@ const PAYMENT_OPTIONS = [
 ] as const;
 
 // The company profile form (mobile: ProfileForm in app/(profile)/account-info.tsx).
-// Name, registration number and country change only through a reviewed request.
+// What the company edits itself on the left, its registered details on the right: those change only
+// through a reviewed request. Save stays in sight at the bottom while something is changed.
 export function ProfileForm({ profile }: { profile: User }) {
   const { t } = useTranslation();
   // Edits are blocked by the API until an admin approves the company
@@ -104,6 +109,7 @@ export function ProfileForm({ profile }: { profile: User }) {
   const [savedValues, setSavedValues] = useState(initial.values);
   const schema = useMemo(() => createProfileSchema(savedValues), [savedValues]);
   const [dialCodes, setDialCodes] = useState<DialCodes>(initial.dialCodes);
+  const [savedDialCodes, setSavedDialCodes] = useState<DialCodes>(initial.dialCodes);
   // What the server has — Save is enabled only when the form differs from it
   const [baseline, setBaseline] = useState(() => toPayload(initial.values, initial.dialCodes));
   const { control, handleSubmit, reset } = useForm<ProfileFormValues>({ resolver: zodResolver(schema), defaultValues: initial.values });
@@ -117,6 +123,7 @@ export function ProfileForm({ profile }: { profile: User }) {
     setDialCodes(next.dialCodes);
     setBaseline(toPayload(next.values, next.dialCodes));
     setSavedValues(next.values);
+    setSavedDialCodes(next.dialCodes);
   }
   useEffect(() => reset(toFormState(profile).values), [profile, reset]);
 
@@ -132,98 +139,109 @@ export function ProfileForm({ profile }: { profile: User }) {
         reset(formValues);
         setBaseline(toPayload(formValues, submittedDialCodes));
         setSavedValues(formValues);
+        setSavedDialCodes(submittedDialCodes);
       },
     });
   });
+
+  const discard = () => {
+    reset(savedValues);
+    setDialCodes(savedDialCodes);
+  };
 
   // One open request at a time, and only for an approved company
   const [changeField, setChangeField] = useState<CompanyChangeKey | null>(null);
   const { data: changeRequest, isSuccess: isChangeRequestLoaded } = useCurrentCompanyChange(!isLocked);
   const canRequestChange = !isLocked && isChangeRequestLoaded && !changeRequest;
 
-  // Read-only value with a pencil that opens the change request dialog
-  const lockedField = (field: CompanyChangeKey, value: string) => {
-    const label = t(companyChangeLabelKey[field]);
-    return (
-      <TextField label={label}>
-        {(p) => (
-          <InputGroup
-            {...p}
-            readOnly
-            value={value}
-            end={
-              canRequestChange && (
-                <Tooltip content={t("account.requestChange")}>
-                  <Button type="button" variant="ghost" size="xs" isIconOnly aria-label={`${t("account.requestChange")}: ${label}`} onClick={() => setChangeField(field)}>
-                    <Pencil size={16} aria-hidden />
-                  </Button>
-                </Tooltip>
-              )
-            }
-          />
-        )}
-      </TextField>
-    );
-  };
+  // The registered details: they change only through a request our team checks
+  const officialRow = (icon: LucideIcon, tone: IconTone, label: string, value: string, field?: CompanyChangeKey) => (
+    <div className="flex flex-1 items-center gap-3 py-3.5">
+      <IconBadge icon={icon} tone={tone} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <dt className="text-sm text-muted">{label}</dt>
+        <dd className={cn("text-base font-semibold wrap-anywhere", value ? "text-foreground" : "text-muted")}>{value || t("account.notSet")}</dd>
+      </div>
+      {field && canRequestChange && (
+        <Button variant="outline" size="xs" aria-label={`${t("account.requestChange")}: ${label}`} onClick={() => setChangeField(field)}>
+          <Pencil size={14} aria-hidden /> {t("account.info.change")}
+        </Button>
+      )}
+    </div>
+  );
 
   return (
-    <form onSubmit={onSave} noValidate className="flex flex-col gap-6">
-      {isPendingApproval ? (
-        <Alert status="warning" title={t("account.pendingApproval")} description={t("account.pendingApprovalDesc")} />
-      ) : (
-        isLocked && <Alert title={t("account.readOnlyTitle")} description={t("account.readOnlyDesc")} />
-      )}
+    <form onSubmit={onSave} noValidate className="flex flex-col gap-4">
+      {!isPendingApproval && isLocked && <Alert title={t("account.readOnlyTitle")} description={t("account.readOnlyDesc")} />}
       {!isLocked && changeRequest && <ChangeRequestStatus request={changeRequest} />}
 
-      <Card className="flex flex-col gap-5">
-        <CardTitle as="h2">{t("company.title")}</CardTitle>
-        <FormGrid>
-          {lockedField("companyName", profile.companyName)}
-          <TextField label={t("auth.email")}>{(p) => <Input {...p} readOnly value={profile.businessEmail ?? ""} />}</TextField>
-          {lockedField("companyRegistrationNumber", profile.companyRegistrationNumber ?? "")}
-          {lockedField("country", profile.country ?? "")}
-          <TextField label={t("account.companyType")}>{(p) => <Input {...p} readOnly value={t(profile.companyType === "carrier" ? "auth.Carrier" : "auth.Customer")} />}</TextField>
-          <Controller
-            control={control}
-            name="city"
-            render={({ field, fieldState }) => (
-              <TextField label={t("auth.city")} error={fieldState.error && t(fieldState.error.message ?? "")}>
-                {(p) => <Input {...p} {...field} disabled={isLocked} maxLength={100} autoComplete="address-level2" placeholder={t("auth.enterCity")} />}
-              </TextField>
-            )}
-          />
-          <Controller
-            control={control}
-            name="streetAddress"
-            render={({ field, fieldState }) => (
-              <TextField label={t("auth.street")} error={fieldState.error && t(fieldState.error.message ?? "")}>
-                {(p) => <Input {...p} {...field} disabled={isLocked} maxLength={255} autoComplete="street-address" placeholder={t("auth.enterStreet")} />}
-              </TextField>
-            )}
-          />
-          <Controller
-            control={control}
-            name="postalCode"
-            render={({ field, fieldState }) => (
-              <TextField label={t("auth.postalCode")} error={fieldState.error && t(fieldState.error.message ?? "")}>
-                {(p) => <Input {...p} {...field} disabled={isLocked} maxLength={12} autoComplete="postal-code" placeholder={t("auth.enterPostalCode")} />}
-              </TextField>
-            )}
-          />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.35fr_1fr]">
+        <Card padding="lg" className={cardClass}>
+          <CardIconHeader icon={MapPin} tone="blue" title={t("account.info.aboutTitle")} hint={t("account.info.aboutHint")} />
+          <FormGrid columns="short">
+            <Controller
+              control={control}
+              name="city"
+              render={({ field, fieldState }) => (
+                <TextField label={t("auth.city")} error={fieldState.error && t(fieldState.error.message ?? "")}>
+                  {(p) => <Input variant="soft" {...p} {...field} disabled={isLocked} maxLength={100} autoComplete="address-level2" placeholder={t("auth.enterCity")} />}
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name="postalCode"
+              render={({ field, fieldState }) => (
+                <TextField label={t("auth.postalCode")} error={fieldState.error && t(fieldState.error.message ?? "")}>
+                  {(p) => <Input variant="soft" {...p} {...field} disabled={isLocked} maxLength={12} autoComplete="postal-code" placeholder={t("auth.enterPostalCode")} />}
+                </TextField>
+              )}
+            />
+            <Controller
+              control={control}
+              name="streetAddress"
+              render={({ field, fieldState }) => (
+                <TextField label={t("auth.street")} className="col-span-full" error={fieldState.error && t(fieldState.error.message ?? "")}>
+                  {(p) => <Input variant="soft" {...p} {...field} disabled={isLocked} maxLength={255} autoComplete="street-address" placeholder={t("auth.enterStreet")} />}
+                </TextField>
+              )}
+            />
+          </FormGrid>
           <Controller
             control={control}
             name="companyDescription"
             render={({ field, fieldState }) => (
-              <TextField label={t("account.about")} className="col-span-full" error={fieldState.error && t(fieldState.error.message ?? "")}>
-                {(p) => <TextArea {...p} {...field} disabled={isLocked} rows={4} maxLength={COMPANY_DESCRIPTION_MAX} placeholder={t("account.aboutPlaceholder")} />}
+              <TextField label={t("account.about")} className="flex-1" error={fieldState.error && t(fieldState.error.message ?? "")}>
+                {(p) => (
+                  <TextArea
+                    variant="soft"
+                    {...p}
+                    {...field}
+                    disabled={isLocked}
+                    rows={4}
+                    className="flex-1"
+                    maxLength={COMPANY_DESCRIPTION_MAX}
+                    placeholder={t("account.aboutPlaceholder")}
+                  />
+                )}
               </TextField>
             )}
           />
-        </FormGrid>
-      </Card>
+        </Card>
 
-      <Card className="flex flex-col gap-5">
-        <CardTitle as="h2">{t("company.contacts")}</CardTitle>
+        <Card padding="lg" className={cardClass}>
+          <CardIconHeader icon={ShieldCheck} tone="green" title={t("account.info.officialTitle")} hint={t("account.info.officialHint")} />
+          <dl className="flex flex-1 flex-col divide-y divide-border">
+            {officialRow(Store, "violet", t("auth.companyName"), profile.companyName, "companyName")}
+            {officialRow(FileText, "amber", t("auth.registrationNumber"), profile.companyRegistrationNumber ?? "", "companyRegistrationNumber")}
+            {officialRow(Globe, "teal", t("auth.country"), profile.country ?? "", "country")}
+            {officialRow(Mail, "pink", t("auth.email"), profile.businessEmail ?? "")}
+          </dl>
+        </Card>
+      </div>
+
+      <Card padding="lg" className={cardClass}>
+        <CardIconHeader icon={Phone} tone="teal" title={t("company.contacts")} hint={t("account.info.contactsHint")} />
         <FormGrid columns={3}>
           {PHONE_FIELDS.map(({ name, label, placeholder }) => (
             <Controller
@@ -235,6 +253,7 @@ export function ProfileForm({ profile }: { profile: User }) {
                   {(p) => (
                     <PhoneInput
                       {...p}
+                      variant="soft"
                       name={field.name}
                       ref={field.ref}
                       onBlur={field.onBlur}
@@ -255,14 +274,15 @@ export function ProfileForm({ profile }: { profile: User }) {
       </Card>
 
       {postsLoads && (
-        <Card className="flex flex-col gap-5">
-          <CardTitle as="h2">{t("company.payment")}</CardTitle>
+        <Card padding="lg" className={cardClass}>
+          <CardIconHeader icon={Wallet} tone="amber" title={t("company.payment")} hint={t("account.info.paymentHint")} />
           <Controller
             control={control}
             name="paymentType"
             render={({ field }) => (
               <RadioGroup<PaymentType>
                 aria-label={t("company.payment")}
+                isOutlined
                 name="payment-type"
                 value={field.value || null}
                 onChange={field.onChange}
@@ -285,6 +305,7 @@ export function ProfileForm({ profile }: { profile: User }) {
                   <TextField label={t("company.daysToPay")} isRequired description={t("account.paymentDaysHint")} error={fieldState.error && t(fieldState.error.message ?? "")}>
                     {(p) => (
                       <Input
+                        variant="soft"
                         {...p}
                         {...field}
                         onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ""))}
@@ -302,11 +323,16 @@ export function ProfileForm({ profile }: { profile: User }) {
         </Card>
       )}
 
-      <div className="flex justify-end">
-        <Button type="submit" isLoading={isSaving} disabled={isLocked || !hasChanges}>
-          {t("common.save")}
-        </Button>
-      </div>
+      {!isLocked && hasChanges && (
+        <SaveBar message={t("account.info.unsaved")}>
+          <Button variant="ghost" size="sm" disabled={isSaving} onClick={discard}>
+            {t("common.cancel")}
+          </Button>
+          <Button type="submit" size="sm" isLoading={isSaving}>
+            {t("common.save")}
+          </Button>
+        </SaveBar>
+      )}
 
       {!isLocked && <ChangeRequestDialog field={changeField} profile={profile} onClose={() => setChangeField(null)} />}
     </form>

@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { ScreenPlaceholder } from "@/components/screen-placeholder";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Pick location" };
-
+// Mobile opens the map picker as a screen; here it is a dialog on the location field (LocationSelect allowPickOnMap)
 export default function FreightPickLocationPage() {
-  return <ScreenPlaceholder title="Pick location" source="src/app/(freight)/freight/pick-location.tsx" description="Map point picker (store/map-pick.store.ts)." />;
+  redirect("/freight/add-freight");
 }

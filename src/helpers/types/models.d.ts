@@ -74,7 +74,7 @@ interface UpdateProfilePayload {
   companyDescription?: string;
   city?: string;
   streetAddress?: string;
-  postalCode?: string; // "" clears it
+  postalCode?: string | null; // "" or null clears it
   phoneNumber?: string;
   whatssAppNumber?: string;
   viberNumber?: string;
@@ -93,6 +93,56 @@ interface PlaceLocation {
   address: string;
 }
 
+// How a load or truck is paid, apart from its price
+interface PaymentTerms {
+  method: import("@/consts").PaymentMethod;
+  prepaymentPercent: number | null; // 1-100, null = no prepayment
+  // The rest is paid this many banking days after unloading, null = right after
+  bankingDays: number | null;
+}
+
+// Offers: what a carrier or combo company asks for someone else's load
+type OfferStatus = "pending" | "accepted" | "declined";
+type OfferAnswer = Exclude<OfferStatus, "pending">;
+
+// POST /cargo/{id}/offers, PUT /cargo/{id}/offers/mine
+interface OfferPayload {
+  price: number;
+  pickUpDate?: string; // calendar day, "YYYY-MM-DD"; none = not offered
+  payment?: PaymentTerms; // none = not offered
+}
+
+// An offer my company made on someone else's load
+interface MyOffer {
+  id: string;
+  price: number;
+  pickUpDate: string | null; // calendar day; null = not offered
+  payment: PaymentTerms | null; // null = not offered
+  status: OfferStatus; // edited, deleted or answered only while "pending"
+  createdAt: string;
+}
+
+// An offer another company made on my load
+interface Offer extends MyOffer {
+  company: { id: string; companyName: string | null };
+}
+
+// The load an offer in a list is about; `company` posted it
+interface OfferLoad extends Cargo {
+  status: CargoStatus;
+}
+
+// GET /offers/made (carrier and combo) and /offers/received (customer and
+// combo); the other company type gets 403
+interface OfferListParams {
+  page: number;
+  limit: number;
+}
+
+// `load` is null when the load itself is gone
+type MadeOffer = MyOffer & { load: OfferLoad | null };
+type ReceivedOffer = Offer & { load: OfferLoad | null };
+
 // PUT /cargo/{id}: only the fields that change. `trip` is never sent (400)
 type EditCargoPayload = Partial<AddCargoPayload>;
 
@@ -104,7 +154,8 @@ interface AddCargoPayload {
   pickUpDate: string; // ISO date-time
   volume: number;
   weight: number;
-  truckType: "Dump" | "Van" | "Box Truck" | "Refrigerated" | "Flatbed" | "Tanker" | "Isoterm";
+  truckType: import("@/consts").TruckType;
+  payment?: PaymentTerms;
   price?: number;
   comodity?: string;
   comment?: string;
@@ -123,6 +174,7 @@ interface AddTruckPayload {
   weight: number; // kg it can take
   volume: number; // m³ it can take
   price?: number; // left out = by agreement
+  payment?: PaymentTerms;
   currency?: string;
   comodity?: string;
   comment?: string;
@@ -195,6 +247,7 @@ interface TruckDetailsPoint extends TruckPoint {
 // GET /truck/{id}: one post with places, routes, who offers it and its contacts
 interface TruckDetails extends Omit<Truck, "from" | "destinations" | "company" | "status"> {
   isMine: boolean;
+  payment?: PaymentTerms | null; // null when posted without terms
   isFavorite: boolean;
   comodity?: string | null;
   comment?: string | null;
@@ -223,6 +276,7 @@ interface CargoLocation {
   address: string;
   // Localized by the server (lang-x) once it sends them on the board; null until it knows the place
   settlement?: string | null;
+  region?: string | null;
   countryCode?: string | null;
   lat?: number;
   lng?: number;
@@ -246,7 +300,7 @@ interface Cargo {
   comodity?: string;
   comment?: string;
   createdAt: string;
-  updatedAt?: string | null; // set on edit; the age counts from it
+  editedAt?: string | null; // the last edit; the age counts from it when set
   Locations: CargoLocation[];
   company?: CargoCompany;
   isPlatformLoad?: boolean;
@@ -262,6 +316,7 @@ type CargoStatus = "active" | "covered" | "picked up" | "in transit" | "delivere
 // GET /cargo/my-cargos item: a board item plus `status`, without `company` and
 // `isPlatformLoad` (always the caller's own load)
 interface MyCargo extends Cargo {
+  offersCount?: number; // waiting or accepted; declined ones are not counted
   status: CargoStatus;
 }
 
@@ -309,6 +364,8 @@ interface CompanyProfile {
   activeTrucksCount?: number;
   rating?: CompanyRating;
   reviews?: CompanyReview[]; // the 3 newest
+  // Active dispatchers by name; [] for none. Left out for an account not approved yet
+  dispatchers?: CompanyDispatcher[];
 }
 
 // GET /company/search item: a short summary, the rest is in GET /company/{companyId}.
@@ -396,6 +453,8 @@ interface CargoBoardFilters {
   maxWeight?: number;
   minVolume?: number;
   maxVolume?: number;
+  // YYYY-MM-DD: only loads picked up that day (backend: to be added; ignored until then)
+  pickUpDate?: string;
 }
 
 // What the filter sheet edits; ranges are [min, max]
@@ -411,6 +470,8 @@ interface BoardFilterValues {
   volume: [number, number];
   // Only the caller's favorite companies; missing in filters saved before it existed = off
   favoriteCompanies?: boolean;
+  // Only posts for this day (YYYY-MM-DD); missing = any day
+  day?: string;
 }
 
 // GET /truck/board query: the same filter, the truck's location as `from` and where it can go as `to`
@@ -430,6 +491,8 @@ interface TruckBoardFilters {
   maxWeight?: number;
   minVolume?: number;
   maxVolume?: number;
+  // YYYY-MM-DD: only trucks free that day (backend: to be added; ignored until then)
+  departureDate?: string;
 }
 
 // A filter saved from the filter sheet, shown as a chip above the Board
@@ -524,6 +587,8 @@ interface CargoDetails {
   id: string;
   shipmentNumber?: number;
   isMine: boolean;
+  payment?: PaymentTerms | null; // null when posted without terms
+  canMakeOffer?: boolean; // shows "Make an offer"; missing on an older server
   isFavorite: boolean;
   isPlatformLoad: boolean;
   shipmentType: string;
@@ -536,7 +601,7 @@ interface CargoDetails {
   comodity?: string | null;
   comment?: string | null;
   createdAt: string;
-  updatedAt?: string | null; // set on edit; the age counts from it
+  editedAt?: string | null; // the last edit; the age counts from it when set
   pickUp: CargoDetailsPoint | null;
   delivery: CargoDetailsPoint | null;
   // null until computed, or when there's no road; geometry is a precision-6 polyline
@@ -546,9 +611,10 @@ interface CargoDetails {
   review?: { rating: number | null; count: number };
 }
 
-// GET /notification/all item. `data` says what it is about: `screen` (where a tap
-// opens) and its ids. Lists are real arrays here; in a push they are comma-separated
-type NotificationCategory = "account" | "listings" | "matching" | "deals";
+// GET /notification/all item. `data` says what it is about: `route` (the screen a tap
+// opens: /freight/{id}, /truck/{id}, /account-info), the older `screen`, and its ids.
+// Lists are real arrays here; in a web push every value is a string
+type NotificationCategory = "account" | "matching";
 interface AppNotification {
   id: string;
   type: string;
@@ -561,8 +627,8 @@ interface AppNotification {
   updatedAt?: string;
 }
 
-// The categories a person can turn off; `account` always stays on
-type NotificationSettingKey = "listings" | "matching";
+// The categories a person can turn off; `account` always stays on (the API's SWITCHABLE_CATEGORIES)
+type NotificationSettingKey = "matching";
 
 // GET / PATCH /notification/settings, per person. `push`: the in-app switch for all
 // pushes (kept across sign-ins); `deviceRegistered`: a device (this browser or a phone) has a token
@@ -587,4 +653,101 @@ interface AppConfig {
   supportEmail: string | null;
   legalEntityName: string | null;
   currencies: { code: string; name: string; symbol: string }[];
+}
+
+// Forum (/forum/*, mobile: More → Forum): companies talk freight with each
+// other. Only approved companies with forum access (403 otherwise, reading included)
+type ForumCategory = "general" | "routes" | "rates" | "equipment" | "customs" | "app" | "scam_fraud";
+
+// The company's vote on a post: like, dislike or none (shared by everyone in the company)
+type ForumVote = "up" | "down" | null;
+
+// Who wrote a post or comment: always a company
+interface ForumAuthor {
+  companyId: string | null; // null once the company was deleted
+  companyName: string;
+  isVerified: boolean;
+}
+
+interface ForumComment {
+  id: string;
+  postId: string;
+  author: ForumAuthor;
+  body: string;
+  createdAt: string;
+}
+
+interface ForumPost {
+  id: string;
+  category: ForumCategory;
+  author: ForumAuthor;
+  body: string; // plain text; its first line reads as the title
+  createdAt: string;
+  likes: number;
+  dislikes: number;
+  commentsCount: number; // the same for everyone; blocked companies' comments count too
+  isPinned: boolean; // by the CargoRain team; first in the `new` list
+  myVote: ForumVote;
+  reportedByMe: boolean;
+  canDelete: boolean; // the server's rule (company admins, the author); never computed here
+  // Optional until the server sends them; the page hides what is missing
+  viewsCount?: number; // distinct companies that opened the post
+  lastComment?: ForumLastComment | null; // the newest comment's author and time; null with no comments
+}
+
+interface ForumLastComment {
+  author: ForumAuthor;
+  createdAt: string;
+}
+
+// GET /forum/stats: the header's counts and the Unanswered tab's badge
+interface ForumStats {
+  membersCount: number; // approved companies with forum access
+  onlineCount: number; // of them, active in the last 5 minutes
+  unansweredCount: number; // visible posts with no comments (this topic when ?category= is given)
+}
+
+// Newest first (pinned on top), or likes − dislikes + commenters
+type ForumSort = "new" | "top";
+
+interface ForumPostsParams {
+  page: number;
+  limit: number;
+  category?: ForumCategory;
+  sort: ForumSort;
+  q?: string; // search in the post's text, case-insensitive
+  unanswered?: boolean; // only posts with commentsCount = 0
+}
+
+interface CreateForumPostPayload {
+  category: ForumCategory;
+  body: string;
+}
+
+type ShareChannel = "whatsapp" | "telegram" | "viber" | "facebook" | "messenger" | "email" | "sms" | "copy_link" | "qr" | "other"; // known to be an app outside this list, never a guess
+
+// POST /shares
+interface SharePayload {
+  targetType: "cargo" | "truck" | "company";
+  targetId: string;
+  channel?: ShareChannel; // left out when we don't know where it went
+}
+
+// The company's verification (GET /profile `verification`). REJECTED never
+// comes: a declined company's account is deleted and the reason emailed
+type VerificationStatus = "PENDING" | "VERIFIED" | "INFO_REQUIRED";
+
+interface CompanyVerification {
+  status: VerificationStatus;
+  // INFO_REQUIRED: the team's question as written; otherwise null
+  reason: string | null;
+  updatedAt: string;
+}
+
+// An active dispatcher of a company, listed on its profile with their contacts
+interface CompanyDispatcher {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  email: string;
 }

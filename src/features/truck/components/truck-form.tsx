@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, MapPin, Plus, Truck, X } from "lucide-react";
+import { CalendarDays, MapPin, Plus, Truck, Wallet, X } from "lucide-react";
 import { useState } from "react";
 import { Controller, useForm, useFormContext, useWatch, type DefaultValues } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -10,11 +10,13 @@ import { FormInput, FormTextArea } from "@/components/form/form-fields";
 import { FormDateInput, FormLocation, FormRadioCards } from "@/components/form/form-controls";
 import { StepForm } from "@/components/form/step-form";
 import { Button, FormGrid, TextField } from "@/components/ui";
-import { PRICE_CURRENCY_SYMBOL } from "@/consts";
-import { shipmentTypeOptions, truckGrid, truckTypeOptions } from "@/features/freight/components/cargo-options";
+import { shipmentTypeOptions } from "@/features/freight/components/cargo-options";
+import { PaymentStep } from "@/features/freight/components/payment-step";
 import { RoutePreview } from "@/features/freight/components/route-preview";
 import { SummaryList } from "@/features/freight/components/summary-list";
-import { getTruckTypeLabel } from "@/helpers/utils/cargo-format";
+import { TruckTypeField } from "@/features/freight/components/truck-type-field";
+import { formatFullDate, getPaymentSummary, getTruckTypeLabel } from "@/helpers/utils/cargo-format";
+import { toPaymentTerms } from "@/schema/payment.schema";
 import { MAX_TRUCK_DESTINATIONS, TRUCK_STEP_FIELDS, TRUCK_STEPS, truckSchema, type TruckFormValues, type TruckStep } from "@/schema/truck.schema";
 
 interface TruckFormProps {
@@ -24,7 +26,7 @@ interface TruckFormProps {
   submitLabel: string;
 }
 
-// The step-by-step truck form (where & when → truck & capacity → price)
+// The step-by-step truck form (where & when → truck & capacity → payment → review)
 // (mobile: features/truck/components/truck-form.tsx)
 export function TruckForm({ defaultValues, onSubmit, isPending, submitLabel }: TruckFormProps) {
   const form = useForm<TruckFormValues>({ resolver: zodResolver(truckSchema), mode: "onTouched", defaultValues });
@@ -41,7 +43,8 @@ export function TruckForm({ defaultValues, onSubmit, isPending, submitLabel }: T
         <>
           {step === "where" && <WhereStep />}
           {step === "truck" && <CapacityStep />}
-          {step === "price" && <TruckPriceStep onEdit={goToStep} />}
+          {step === "payment" && <PaymentStep kind="truck" />}
+          {step === "review" && <TruckReviewStep onEdit={goToStep} />}
         </>
       )}
     />
@@ -89,6 +92,7 @@ function WhereStep() {
                       <LocationSelect
                         key={pickerKey}
                         {...p}
+                        allowPickOnMap
                         autoFocus={isAdding}
                         placeholder={list.length ? t("truck.selectDestination") : t("truck.anyDirection")}
                         onChange={(place) => {
@@ -122,7 +126,7 @@ function CapacityStep() {
   const { control } = useFormContext<TruckFormValues>();
   return (
     <>
-      <FormRadioCards control={control} name="truckType" label={t("load.truckType")} isRequired options={truckTypeOptions(t)} gridClassName={truckGrid} />
+      <TruckTypeField control={control} name="truckType" label={t("load.truckType")} />
       <FormRadioCards control={control} name="shipmentType" label={t("truck.capacityType")} isRequired options={shipmentTypeOptions(t, "truck.capacityTypeDesc")} />
       <FormGrid>
         <FormInput control={control} name="weight" label={t("truck.freeWeight")} inputMode="decimal" placeholder="0" end={t("common.kg")} isRequired />
@@ -132,11 +136,11 @@ function CapacityStep() {
   );
 }
 
-function TruckPriceStep({ onEdit }: { onEdit: (step: TruckStep) => void }) {
+function TruckReviewStep({ onEdit }: { onEdit: (step: TruckStep) => void }) {
   const { t, i18n } = useTranslation();
   const { control } = useFormContext<TruckFormValues>();
   const values = useWatch({ control });
-  const availableFrom = values.departureDate?.toLocaleDateString(i18n.language, { day: "numeric", month: "long", year: "numeric" }) ?? "";
+  const availableFrom = values.departureDate ? formatFullDate(values.departureDate, t) : "";
   const destinations = values.destinations?.length ? values.destinations.map((d) => d?.address).join(", ") : t("truck.anyDirection");
   const truckParts = [
     values.truckType && getTruckTypeLabel(values.truckType, t),
@@ -149,13 +153,11 @@ function TruckPriceStep({ onEdit }: { onEdit: (step: TruckStep) => void }) {
     <>
       <FormInput
         control={control}
-        name="price"
-        label={t("truck.price")}
-        description={t("truck.priceHint")}
-        placeholder={t("truck.pricePlaceholder")}
-        inputMode="decimal"
-        start={PRICE_CURRENCY_SYMBOL}
-        className="sm:max-w-xs"
+        name="comodity"
+        label={t("truck.commodity")}
+        description={t("truck.commodityHint")}
+        placeholder={t("truck.commodityPlaceholder")}
+        maxLength={200}
       />
       <FormTextArea control={control} name="comment" label={t("load.comment")} placeholder={t("truck.commentPlaceholder")} maxLength={1000} />
       <SummaryList
@@ -163,6 +165,12 @@ function TruckPriceStep({ onEdit }: { onEdit: (step: TruckStep) => void }) {
           { icon: MapPin, label: t("truck.location"), value: `${values.from?.address ?? ""} → ${destinations}`, onEdit: () => onEdit("where") },
           { icon: CalendarDays, label: t("truck.availableFrom"), value: availableFrom, onEdit: () => onEdit("where") },
           { icon: Truck, label: t("truck.truckAndCapacity"), value: truckParts.join(" · "), onEdit: () => onEdit("truck") },
+          {
+            icon: Wallet,
+            label: t("truck.price"),
+            value: getPaymentSummary(values.price, toPaymentTerms(values.payment ?? {}), i18n.language, t),
+            onEdit: () => onEdit("payment"),
+          },
         ]}
       />
     </>

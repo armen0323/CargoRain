@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { BoardSort, boardSortOptions, DEFAULT_BOARD_SORT } from "../consts";
-import { FILTER_BOUNDS, isEmptyFilter, isSameFilter } from "../helpers/utils/board-filters";
+import { defaultFilterValues, FILTER_BOUNDS, isEmptyFilter, isSameFilter } from "../helpers/utils/board-filters";
 import { localJSONStorage } from "../helpers/utils/zustant-storage";
 
 // Keeps the chip row short; the oldest filter drops off first
@@ -29,6 +29,9 @@ interface BoardFiltersState {
   // Adds the filter (or reuses an identical one) and makes it active
   saveFilter: (board: BoardKind, values: BoardFilterValues) => void;
   setSort: (board: BoardKind, sort: BoardSort) => void;
+  // Narrows the board without a new chip: changes the active filter in place, or
+  // saves a new one when none is active (Board quick chips and day)
+  patchActiveFilter: (board: BoardKind, values: Partial<BoardFilterValues>) => void;
 }
 
 // Saved Board filters per board, persisted in localStorage (browser only, no
@@ -52,6 +55,14 @@ export const useBoardFiltersStore = create<BoardFiltersState>()(
           patch(board, (b) => ({ savedFilters: b.savedFilters.filter((f) => f.id !== id), activeFilterId: b.activeFilterId === id ? null : b.activeFilterId })),
         setActiveFilter: (board, activeFilterId) => patch(board, () => ({ activeFilterId })),
         setSort: (board, sort) => patch(board, () => ({ sort })),
+        patchActiveFilter: (board, values) => {
+          const { savedFilters, activeFilterId } = get().boards[board];
+          const active = savedFilters.find((f) => f.id === activeFilterId);
+          if (!active) return get().saveFilter(board, { ...defaultFilterValues(), ...values });
+          const next = { ...active.values, ...values };
+          if (isEmptyFilter(next)) return get().removeFilter(board, active.id);
+          get().updateFilter(board, active.id, next);
+        },
         saveFilter: (board, values) => {
           // Nothing narrows the board → just show everything
           if (isEmptyFilter(values)) return patch(board, () => ({ activeFilterId: null }));

@@ -1,36 +1,32 @@
-import { Construction } from "lucide-react";
+"use client";
+
+import { Hourglass } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink, EmptyState, IconBadge } from "@/components/ui";
 
 interface ScreenPlaceholderProps {
-  title: string;
-  // The load-board screen this route ports, e.g. "src/app/(tabs)/board.tsx"
-  source: string;
-  description?: string;
-  children?: React.ReactNode;
+  // i18n key of the page's title
+  titleKey: string;
+  back?: { href: string; labelKey: string };
 }
 
-// Stand-in for a screen that hasn't been built yet. Each route renders one,
-// pointing at the mobile screen it will port.
-export function ScreenPlaceholder({ title, source, description, children }: ScreenPlaceholderProps) {
+// Stand-in for a screen that hasn't been built yet: "Coming soon" and a way on
+export function ScreenPlaceholder({ titleKey, back }: ScreenPlaceholderProps) {
+  const { t } = useTranslation();
   return (
-    <PageContainer className="max-w-(--reading-max-width)">
-      <PageHeader title={title} description={description} />
-      {children}
-      <div className="flex items-start gap-3 rounded-3xl border border-dashed border-border-secondary bg-surface p-4 text-sm text-muted">
-        <Construction size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden />
-        <p>
-          Placeholder — ports <code className="break-all text-foreground">load-board/{source}</code>
-        </p>
-      </div>
-      <div className="flex gap-2">
-        <ButtonLink href="/" variant="tertiary" size="sm">
-          ← Home
-        </ButtonLink>
-        <ButtonLink href="/ui-kit" variant="ghost" size="sm">
-          UI Kit
-        </ButtonLink>
-      </div>
+    <PageContainer>
+      <PageHeader title={t(titleKey)} back={back && { href: back.href, label: t(back.labelKey) }} />
+      <EmptyState
+        icon={<IconBadge icon={Hourglass} tone="blue" size="xl" />}
+        title={t("web.comingSoon.title")}
+        description={t("web.comingSoon.description")}
+        action={
+          <ButtonLink href="/board" variant="secondary">
+            {t("web.comingSoon.action")}
+          </ButtonLink>
+        }
+      />
     </PageContainer>
   );
 }

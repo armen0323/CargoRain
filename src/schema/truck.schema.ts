@@ -1,6 +1,8 @@
 import { DefaultValues } from "react-hook-form";
 import { z } from "zod";
 import { SHIPMENT_TYPES, TRUCK_TYPES } from "../consts";
+import { parsePrice } from "../helpers/utils/cargo-format";
+import { emptyPaymentFormValues, paymentSchema, paymentTermsToFormValues, toPaymentTerms } from "./payment.schema";
 
 const placeSchema = z.object({
   lat: z.number(),
@@ -29,7 +31,7 @@ export const truckSchema = z.object({
   }),
   // Where the truck would like to go; empty means any direction
   destinations: z.array(placeSchema).max(MAX_TRUCK_DESTINATIONS),
-  departureDate: z.date({ message: "truck.availableFromRequired" }),
+  departureDate: z.date({ message: "truck.departureDateRequired" }),
   truckType: z.enum(TRUCK_TYPES, { message: "load.truckTypeRequired" }),
   shipmentType: z.enum(SHIPMENT_TYPES, {
     message: "truck.capacityTypeRequired",
@@ -42,6 +44,9 @@ export const truckSchema = z.object({
     .refine((value) => !value || toNumber(value) > 0, {
       message: "load.invalidNumber",
     }),
+  payment: paymentSchema,
+  // What it prefers to carry
+  comodity: z.string().trim().max(200),
   comment: z.string().trim().max(1000),
 });
 
@@ -49,11 +54,12 @@ export type TruckFormValues = z.input<typeof truckSchema>;
 
 // A local calendar day as "YYYY-MM-DD" (not toISOString, which shifts to UTC
 // and can land on the day before east of Greenwich)
-const toCalendarDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+export const toCalendarDate = (date: Date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
 
 // Maps validated form values to the POST /truck body, dropping empty optional fields
 export const toAddTruckPayload = (values: TruckFormValues): AddTruckPayload => {
   const price = values.price.trim();
+  const comodity = values.comodity.trim();
   const comment = values.comment.trim();
   return {
     from: values.from as PlaceLocation,
@@ -64,28 +70,33 @@ export const toAddTruckPayload = (values: TruckFormValues): AddTruckPayload => {
     weight: toNumber(values.weight),
     volume: toNumber(values.volume),
     ...(price ? { price: toNumber(price) } : {}),
+    payment: toPaymentTerms(values.payment),
+    ...(comodity ? { comodity } : {}),
     ...(comment ? { comment } : {}),
   };
 };
 
 // A post's API date ("2026-12-05T00:00:00.000Z") as the local calendar day it names
-const fromApiDate = (iso: string) => {
+export const fromCalendarDate = (iso: string) => {
   const [year, month, day] = iso.slice(0, 10).split("-").map(Number);
   return new Date(year, month - 1, day);
 };
 
 // GET /truck/{id} → the edit form. Coordinates come with each point
 export const truckToFormValues = (truck: TruckDetails): DefaultValues<TruckFormValues> => {
+  const price = parsePrice(truck.price);
   const toPlace = (point: TruckDetailsPoint): PlaceLocation => ({ lat: point.lat, lng: point.lng, place_id: `${point.lat},${point.lng}`, address: point.address });
   return {
     from: toPlace(truck.from),
     destinations: truck.destinations.map(toPlace),
-    departureDate: fromApiDate(truck.departureDate),
-    truckType: truck.truckType,
+    departureDate: fromCalendarDate(truck.departureDate),
+    truckType: TRUCK_TYPES.find((type) => type === truck.truckType),
     shipmentType: truck.shipmentType === "FTL" || truck.shipmentType === "LTL" ? truck.shipmentType : undefined,
     weight: String(truck.weight),
     volume: String(truck.volume),
-    price: truck.price ? String(Number(truck.price)) : "",
+    price: price != null ? String(price) : "",
+    payment: paymentTermsToFormValues(truck.payment),
+    comodity: truck.comodity ?? "",
     comment: truck.comment ?? "",
   };
 };
@@ -94,19 +105,22 @@ export const truckToFormValues = (truck: TruckDetails): DefaultValues<TruckFormV
 export const emptyTruckFormValues: DefaultValues<TruckFormValues> = {
   destinations: [],
   price: "",
+  payment: emptyPaymentFormValues,
+  comodity: "",
   weight: "",
   volume: "",
   comment: "",
 };
 
 // Add-truck steps, in order, and the fields validated before leaving each one
-export const TRUCK_STEPS = ["where", "truck", "price"] as const;
+export const TRUCK_STEPS = ["where", "truck", "payment", "review"] as const;
 export type TruckStep = (typeof TRUCK_STEPS)[number];
 
 export const TRUCK_STEP_FIELDS: Record<TruckStep, (keyof TruckFormValues)[]> = {
   where: ["from", "destinations", "departureDate"],
   truck: ["truckType", "shipmentType", "weight", "volume"],
-  price: ["price", "comment"],
+  payment: ["price", "payment"],
+  review: ["comodity", "comment"],
 };
 
 // PUT /truck/{id}: only the fields that differ from the post as loaded. A new
@@ -115,8 +129,17 @@ export const toEditTruckPayload = (values: TruckFormValues, initial: TruckFormVa
   const next = toAddTruckPayload(values);
   const before = toAddTruckPayload(initial);
   // An emptied destination list means "any direction" again
-  const withDestinations = { ...next, destinations: next.destinations ?? [] };
-  const beforeWithDestinations = { ...before, destinations: before.destinations ?? [] };
+  // Emptied optional fields are sent too, or the server would keep the old value:
+  // a text as "", a price as 0 (it reads as "by agreement")
+  const whole = (payload: AddTruckPayload) => ({
+    ...payload,
+    destinations: payload.destinations ?? [],
+    price: payload.price ?? 0,
+    comodity: payload.comodity ?? "",
+    comment: payload.comment ?? "",
+  });
+  const withDestinations = whole(next);
+  const beforeWithDestinations = whole(before);
   const samePoint = (a?: PlaceLocation, b?: PlaceLocation) => a?.lat === b?.lat && a?.lng === b?.lng;
   return Object.fromEntries(
     Object.entries(withDestinations).filter(([key, value]) => {

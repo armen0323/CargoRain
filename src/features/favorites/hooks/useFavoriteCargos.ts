@@ -3,8 +3,9 @@ import { cargoService } from "@/services/cargo.service";
 import { useAuthStore } from "@/store/auth.store";
 import { useSettingsStore } from "@/store/settings.store";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useLoadAllPages } from "./useLoadAllPages";
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 50;
 
 // Under [cargo, favorites], which the heart toggle invalidates, so a load
 // hearted or un-hearted on its details screen shows here right away.
@@ -21,10 +22,11 @@ export const useOwnListId = () =>
     return "id" in account ? account.id : "business";
   });
 
+// The whole list: see useLoadAllPages
 const useFavoriteCargos = () => {
   const locale = useSettingsStore((s) => s.locale);
   const addedBy = useOwnListId();
-  return useInfiniteQuery<PaginatedResponse<FavoriteCargo>, ApiError>({
+  const query = useInfiniteQuery<PaginatedResponse<FavoriteCargo>, ApiError>({
     queryKey: [...favoriteCargosQueryKey(locale), addedBy ?? "all"],
     queryFn: ({ pageParam }) =>
       cargoService.getFavorites({
@@ -35,6 +37,8 @@ const useFavoriteCargos = () => {
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) => (pagination.page < pagination.totalPages ? pagination.page + 1 : undefined),
   });
+  useLoadAllPages(query);
+  return query;
 };
 
 export default useFavoriteCargos;

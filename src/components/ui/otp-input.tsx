@@ -93,7 +93,7 @@ export function OtpInput({ value, onChange, length = 6, onComplete, isInvalid, d
           onPaste={onPaste}
           onFocus={(e) => e.target.select()}
           className={cn(
-            "size-12 rounded-field bg-field text-center text-xl font-semibold text-field-foreground tabular-nums shadow-field sm:size-14",
+            "h-12 w-full max-w-12 min-w-0 rounded-field bg-field text-center text-xl font-semibold text-field-foreground tabular-nums shadow-field sm:h-14 sm:max-w-14",
             "transition-[box-shadow,background-color] duration-(--duration-fast) outline-none hover:bg-field-hover focus:ring-2 focus:ring-focus",
             "disabled:opacity-(--opacity-disabled) aria-invalid:ring-2 aria-invalid:ring-danger",
           )}

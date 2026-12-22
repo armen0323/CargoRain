@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Button, StepProgress, useToast } from "@/components/ui";
@@ -62,6 +62,9 @@ export default function SignupPage() {
       },
     ),
   );
+
+  // Each step starts at the top, not where the previous one was scrolled to
+  useEffect(() => window.scrollTo({ top: 0, behavior: "instant" }), [step]);
 
   const onContinue = async () => {
     if (!(await form.trigger(SIGNUP_STEP_FIELDS[step], { shouldFocus: true }))) return;

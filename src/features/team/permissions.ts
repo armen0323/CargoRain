@@ -12,6 +12,13 @@ export const canManageMember = (role: AccountRole | undefined, myMemberId: strin
 // Dispatchers can't edit the company profile, subscribe, or delete the account
 export const isDispatcher = (role?: AccountRole) => role === "dispatcher";
 
+// Edit, delete and status on one of the company's listings. A dispatcher
+// works only in their own space: just what they posted themselves (the API
+// answers 403 CARGO_NOT_OWNED / TRUCK_NOT_OWNED / FORBIDDEN otherwise).
+// The business account and admins manage all of the company's listings
+export const canManageListing = (listing: { isMine?: boolean; postedBy?: { id: string } | null }, role: AccountRole | undefined, myMemberId: string | undefined) =>
+  !!listing.isMine && (!isDispatcher(role) || (!!myMemberId && listing.postedBy?.id === myMemberId));
+
 // The company's own account (not a member). Unknown until the profile loads: treated as the business account
 export const isBusinessAccount = (role?: AccountRole) => role !== "admin" && role !== "dispatcher";
 

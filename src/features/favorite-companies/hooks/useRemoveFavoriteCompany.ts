@@ -17,12 +17,29 @@ export interface FavoriteMark {
 
 const sameMark = (company: FavoriteCompany, mark: FavoriteMark) => company.id === mark.id && (company.addedBy?.memberId ?? null) === mark.memberId;
 
-// The row leaves the list right away and comes back if the request fails
+const UNDO_MS = 8000;
+
+// The card leaves the list right away and comes back if the request fails. The toast
+// offers Undo for the caller's own list (a company can't be put back into a teammate's)
 const useRemoveFavoriteCompany = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t } = useTranslation();
   const key = favoriteCompaniesQueryKey;
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: key });
+    // The profile heart carries `isFavorite`
+    queryClient.invalidateQueries({ queryKey: ["company", "profile"] });
+    invalidateFavoriteBoards(queryClient);
+  };
+  const showError = (error: ApiError) => toast.show({ variant: "danger", label: t("company.favoriteFailed"), description: getApiErrorMessage(error, t) });
+
+  const { mutate: undo } = useMutation<void, ApiError, string>({
+    mutationFn: (id) => companyService.setFavorite(id, true),
+    onError: showError,
+    onSettled: refresh,
+  });
 
   return useMutation<void, ApiError, FavoriteMark, { previous?: FavoritesData }>({
     mutationFn: ({ id, addedBy }) => companyService.setFavorite(id, false, addedBy),
@@ -40,23 +57,18 @@ const useRemoveFavoriteCompany = () => {
       }
       return { previous };
     },
-    onSuccess: () => {
-      toast.show({ variant: "success", label: t("company.favoriteRemoved") });
+    onSuccess: (_, { id, addedBy }) => {
+      toast.show({
+        variant: "success",
+        label: t("company.favoriteRemoved"),
+        ...(!addedBy && { duration: UNDO_MS, action: { label: t("web.favoritesPage.undo"), onClick: () => undo(id) } }),
+      });
     },
     onError: (error, _, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
-      toast.show({
-        variant: "danger",
-        label: t("company.favoriteFailed"),
-        description: getApiErrorMessage(error, t),
-      });
+      showError(error);
     },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: key });
-      // The profile heart carries `isFavorite`
-      queryClient.invalidateQueries({ queryKey: ["company", "profile"] });
-      invalidateFavoriteBoards(queryClient);
-    },
+    onSettled: refresh,
   });
 };
 

@@ -64,8 +64,11 @@ CargoRain-ը dashboard է. ամեն էջ պետք է լինի **մաքսիմալ
 - Էջում **մեկ** primary գործողություն (`Button variant="primary"`), մնացածը secondary/tertiary/ghost։
 - Տարածություններ՝ `gap-2 / 3 / 4 / 6` (6-ը section-ների միջև), card padding՝ kit-ի default-ը։
 - Radius և ստվեր՝ միայն token-ներով (`rounded-3xl`, `rounded-field`, `shadow-surface`…), ոչ `rounded-[…]`։
-- Մեծ էկրանին՝ ցուցակ, որտեղ տողերը համեմատում են → `Table` + `Pagination`, Board-ի ցուցակ → `xl`-ից ներքև card grid
-  (`md:grid-cols-2`), `xl`-ից վերև `PostList` տողեր, իսկ tab/որոնում/filter-ը՝ `StickyToolbar`-ում։ Ամեն ինչ պետք է աշխատի 375px լայնությամբ էլ։
+- Մեծ էկրանին՝ ցուցակ, որտեղ տողերը համեմատում են → `Table` + `Pagination`, Board-ի ցուցակ → 88rem-ից (1408px) ներքև card grid
+  (`BoardPostCard`, `md:grid-cols-2`), 88rem-ից վերև `BoardPostRow` տողեր։ Ամեն ինչ պետք է աշխատի 375px լայնությամբ էլ։
+- Երկար ցուցակի սքրոլ (Board, forum)՝ էջն ունի մեկ սքրոլ։ Բարձր որոնման բլոկը սահում է վերև, նրա տեղը հայտնվում է մեկ տողանոց
+  `RevealToolbar` (Board, forum, notifications…), իսկ միայն tab-երի համար՝ `StickyToolbar`։ Նոր գրառումները սպասում են «↑ N նոր» կոճակի տակ (ցուցակն ինքն իրեն
+  չի շարժվում), 3 էջից հետո միայն «Բեռնել ավելին», «Հետ»-ը վերադարձնում է նույն տեղը (`helpers/hooks/useListScroll`)։
 
 ## 5. Վիճակներ (states)
 

@@ -40,7 +40,7 @@ export function FormLocation<T extends FieldValues>({ control, name, label, desc
       name={name}
       render={({ field, fieldState }) => (
         <TextField label={label} description={description} isRequired={isRequired} className={className} error={fieldState.error && t(fieldState.error.message ?? "")}>
-          {(p) => <LocationSelect {...p} value={field.value} onChange={(place) => field.onChange(place)} placeholder={placeholder} />}
+          {(p) => <LocationSelect {...p} allowPickOnMap value={field.value} onChange={(place) => field.onChange(place)} placeholder={placeholder} />}
         </TextField>
       )}
     />

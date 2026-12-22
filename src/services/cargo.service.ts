@@ -83,6 +83,18 @@ class CargoService {
     }
   }
 
+  // Trucks that fit this load, by the same rule as the MATCHING_TRUCKS push:
+  // board-shaped items. Only the posting company (403 otherwise, 404 if gone);
+  // a load that already has a carrier, or isn't active, gets an empty page
+  async getMatchingTrucks(cargoId: string, params: { page: number; limit: number }): Promise<PaginatedResponse<Truck>> {
+    try {
+      const response = await api.get<PaginatedResponse<Truck>>(`${EndpointsEnum.cargo}/${encodeURIComponent(cargoId)}/matching-trucks`, { params });
+      return response.data;
+    } catch (error) {
+      return Promise.reject(toApiError(error));
+    }
+  }
+
   async getBoard(params: CargoBoardFilters & { sort: BoardSort; page: number; limit: number }): Promise<PaginatedResponse<Cargo>> {
     try {
       const response = await api.get<PaginatedResponse<Cargo>>(EndpointsEnum.cargoBoard, { params });

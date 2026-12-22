@@ -10,5 +10,19 @@
 @import "../styles/tokens/semantic.css";
 @import "../styles/base.css";
 
+/* Desktop screens tall enough to show a whole detail page at once: there the
+   page itself doesn't scroll and long side columns scroll inside (Freight details).
+   Short or narrow screens keep normal page scrolling. */
+@custom-variant screen-fit (@media (width >= 64rem) and (height >= 48rem));
+
+/* A desktop with height to spare: cards that fill the screen show more (Freight details) */
+@custom-variant tall {
+  @media (width >= 80rem) {
+    @media (height >= 60rem) {
+      @slot;
+    }
+  }
+}
+
 /* Let Tailwind see class names used by the UI kit's variant maps */
 @source "../components";

@@ -7,7 +7,7 @@ import { Button, Dialog, DialogFooter, Select, Slider, Switch, TextField } from 
 import { loadTypes, PRICE_CURRENCY_SYMBOL, truckTypes } from "@/consts";
 import { defaultFilterValues, FILTER_BOUNDS, isDefaultFilter, isEmptyFilter } from "@/helpers/utils/board-filters";
 import { formatNumber } from "@/helpers/utils/cargo-format";
-import { useBoardFilters, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
+import { useActiveFilterValues, useBoardFilters, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
 interface FiltersDialogProps {
   board: BoardKind;
@@ -34,8 +34,11 @@ function FiltersForm({ board, filterId, onDone }: { board: BoardKind; filterId?:
   const { savedFilters } = useBoardFilters(board);
   const { updateFilter, setActiveFilter, saveFilter } = useBoardFiltersStore();
   const editing = savedFilters.find((f) => f.id === filterId);
+  // The Filters button opens the form on what the board shows now (the active
+  // filter), not on empty defaults; Save then reuses that chip or adds a new one.
+  const activeValues = useActiveFilterValues(board);
   // A filter saved before a field existed gets that field's default
-  const [values, setValues] = useState<BoardFilterValues>(() => ({ ...defaultFilterValues(), ...editing?.values }));
+  const [values, setValues] = useState<BoardFilterValues>(() => ({ ...defaultFilterValues(), ...(editing?.values ?? activeValues) }));
   const isTruck = board === "truck";
   const update = (patch: Partial<BoardFilterValues>) => setValues((prev) => ({ ...prev, ...patch }));
   const km = (v: number) => `${v} ${t("common.km")}`;

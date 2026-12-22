@@ -11,10 +11,12 @@ interface PasswordFieldProps<T extends FieldValues> {
   placeholder: string;
   autoComplete: "current-password" | "new-password";
   autoFocus?: boolean;
+  // soft: inside a white card (Change password)
+  variant?: "primary" | "soft";
 }
 
 // A labelled PasswordInput bound to react-hook-form; errors are i18n keys
-export function PasswordField<T extends FieldValues>({ control, name, label, placeholder, autoComplete, autoFocus }: PasswordFieldProps<T>) {
+export function PasswordField<T extends FieldValues>({ control, name, label, placeholder, autoComplete, autoFocus, variant }: PasswordFieldProps<T>) {
   const { t } = useTranslation();
   return (
     <Controller
@@ -22,7 +24,7 @@ export function PasswordField<T extends FieldValues>({ control, name, label, pla
       name={name}
       render={({ field, fieldState }) => (
         <TextField label={label} isRequired error={fieldState.error && t(fieldState.error.message ?? "")}>
-          {(p) => <PasswordInput {...p} {...field} autoComplete={autoComplete} placeholder={placeholder} autoFocus={autoFocus} />}
+          {(p) => <PasswordInput variant={variant} {...p} {...field} autoComplete={autoComplete} placeholder={placeholder} autoFocus={autoFocus} />}
         </TextField>
       )}
     />

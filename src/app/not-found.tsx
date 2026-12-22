@@ -11,6 +11,7 @@ export default function NotFound() {
   return (
     <main className="flex min-h-dvh flex-1 items-center justify-center px-4">
       <NotFoundState
+        isPage
         action={
           <ButtonLink href="/board" variant="primary">
             {t("web.notFoundAction")}

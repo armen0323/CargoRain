@@ -7,7 +7,8 @@ import { boardSortOptions } from "@/consts";
 import { useBoardFilters, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
 // Board order (mobile: board/sort-menu.tsx), one per board; the server sorts
-export function SortMenu({ board }: { board: BoardKind }) {
+// `isCompact`: the label only where its toolbar (a @container) has room. `outline`: a bordered button beside the list header (Board)
+export function SortMenu({ board, variant = "ghost", isCompact }: { board: BoardKind; variant?: "ghost" | "outline"; isCompact?: boolean }) {
   const { t } = useTranslation();
   const { sort } = useBoardFilters(board);
   const setSort = useBoardFiltersStore((s) => s.setSort);
@@ -18,9 +19,9 @@ export function SortMenu({ board }: { board: BoardKind }) {
       align="end"
       label={t("load.sortBy")}
       trigger={(p) => (
-        <Button {...p} variant="ghost" size="sm" aria-label={`${t("load.sortBy")}: ${t(current.label)}`}>
+        <Button {...p} variant={variant} size="sm" aria-label={`${t("load.sortBy")}: ${t(current.label)}`}>
           <ArrowDownWideNarrow size={16} aria-hidden />
-          <span className="hidden sm:inline">{t(current.label)}</span>
+          <span className={isCompact ? "hidden @5xl:inline" : "hidden sm:inline"}>{t(current.label)}</span>
         </Button>
       )}
       items={boardSortOptions.map((o) => ({

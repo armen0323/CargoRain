@@ -1,5 +1,5 @@
 import { TFunction } from "i18next";
-import { PRICE_CURRENCY_SYMBOL, truckTypes } from "@/consts";
+import { PAYMENT_METHOD_LABELS, PRICE_CURRENCY_SYMBOL, truckTypes } from "@/consts";
 
 // Tolerates a load without `Locations` (an unexpected API shape) instead of crashing the card
 export const getCargoLocations = (cargo: Cargo) => ({
@@ -38,8 +38,8 @@ export const formatAge = (iso: string, t: TFunction, now: number = Date.now()) =
   return `${Math.floor(seconds / 86400)}${t("common.d")}`;
 };
 
-// When a load's age counts from: its last edit, or its posting if never edited
-export const getCargoAgeDate = (cargo: { createdAt: string; updatedAt?: string | null }) => cargo.updatedAt ?? cargo.createdAt;
+// When a load's or truck's age counts from: its last edit, or its posting if never edited
+export const getCargoAgeDate = (post: { createdAt: string; editedAt?: string | null }) => post.editedAt || post.createdAt;
 
 export const formatNumber = (value: number, locale: string) => {
   try {
@@ -59,6 +59,10 @@ export const parsePrice = (price: Cargo["price"]) => {
 
 // Prices are always USD — "$1,500"
 export const formatPrice = (price: number, locale: string) => `${PRICE_CURRENCY_SYMBOL}${formatNumber(price, locale)}`;
+
+// "20 December 2026" from our own month names: not every browser has Armenian ones
+export const formatFullDate = (date: Date, t: TFunction) =>
+  t("web.datePicker.date", { day: date.getDate(), month: t("web.datePicker.monthsOf").split(",")[date.getMonth()], year: date.getFullYear() });
 
 export const formatShortDate = (iso: string, locale: string) => {
   const date = new Date(iso);
@@ -104,4 +108,24 @@ export const formatPlaceName = (
   if (!place) return "—";
   if (!place.settlement) return place.address || "—";
   return place.countryCode ? `${place.settlement}, ${place.countryCode}` : place.settlement;
+};
+
+// When the rest is paid: "Right after unloading" or "After 5 banking days".
+// Null when everything is prepaid
+export const getPaymentDue = (payment: PaymentTerms, t: TFunction) => {
+  if (payment.prepaymentPercent === 100) return null;
+  return payment.bankingDays != null ? t("load.paymentTerms.afterDays", { count: payment.bankingDays }) : t("load.paymentTerms.afterUnloading");
+};
+
+// One line for the review step: "$1,500 · Cash · Prepayment 30% · After 5 banking days"
+export const getPaymentSummary = (price: string | undefined, payment: PaymentTerms | undefined, locale: string, t: TFunction) => {
+  const amount = Number(price?.replace(",", "."));
+  return [
+    amount > 0 ? formatPrice(amount, locale) : t("load.negotiable"),
+    payment && t(PAYMENT_METHOD_LABELS[payment.method]),
+    payment?.prepaymentPercent != null && `${t("load.paymentTerms.prepayment")} ${payment.prepaymentPercent}%`,
+    payment && getPaymentDue(payment, t),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 };

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DefaultValues } from "react-hook-form";
 import { SHIPMENT_TYPES, TRUCK_TYPES } from "../consts";
 import { parsePrice } from "../helpers/utils/cargo-format";
+import { emptyPaymentFormValues, isSamePayment, paymentSchema, paymentTermsToFormValues, toPaymentTerms, type PaymentFormValues } from "./payment.schema";
 
 const placeSchema = z.object({
   lat: z.number(),
@@ -38,6 +39,7 @@ export const cargoSchema = z.object({
     .refine((value) => !value || Number(value.replace(",", ".")) > 0, {
       message: "load.invalidNumber",
     }),
+  payment: paymentSchema,
   comodity: z.string().trim().max(200),
   comment: z.string().trim().max(1000),
 });
@@ -60,6 +62,7 @@ export const toAddCargoPayload = (values: CargoFormValues): AddCargoPayload => {
     weight: toNumber(values.weight),
     volume: toNumber(values.volume),
     ...(price ? { price: toNumber(price) } : {}),
+    payment: toPaymentTerms(values.payment),
     ...(values.comodity.trim() ? { comodity: values.comodity.trim() } : {}),
     ...(values.comment.trim() ? { comment: values.comment.trim() } : {}),
   };
@@ -68,6 +71,7 @@ export const toAddCargoPayload = (values: CargoFormValues): AddCargoPayload => {
 // A blank add-freight form
 export const emptyCargoFormValues: DefaultValues<CargoFormValues> = {
   price: "",
+  payment: emptyPaymentFormValues,
   weight: "",
   volume: "",
   comodity: "",
@@ -103,6 +107,7 @@ export const cargoDetailsToFormValues = (cargo: CargoDetails): DefaultValues<Car
     weight: String(cargo.weight),
     volume: String(cargo.volume),
     price: price != null ? String(price) : "",
+    payment: paymentTermsToFormValues(cargo.payment),
     comodity: cargo.comodity ?? "",
     comment: cargo.comment ?? "",
   };
@@ -128,18 +133,21 @@ export const toEditCargoPayload = (values: CargoFormValues, initial: DefaultValu
   if (next.volume !== toNumber(text(initial.volume))) payload.volume = next.volume;
   const initialPrice = text(initial.price) ? toNumber(text(initial.price)) : 0;
   if ((next.price ?? 0) !== initialPrice) payload.price = next.price ?? 0;
+  // Sent whole when anything in it changed
+  if (!isSamePayment(values.payment, initial.payment as PaymentFormValues)) payload.payment = next.payment;
   if (text(values.comodity) !== text(initial.comodity)) payload.comodity = text(values.comodity);
   if (text(values.comment) !== text(initial.comment)) payload.comment = text(values.comment);
   return payload;
 };
 
 // Add-freight steps, in order, and the fields validated before leaving each one
-export const CARGO_STEPS = ["route", "cargo", "truck", "price"] as const;
+export const CARGO_STEPS = ["route", "cargo", "truck", "payment", "review"] as const;
 export type CargoStep = (typeof CARGO_STEPS)[number];
 
 export const CARGO_STEP_FIELDS: Record<CargoStep, (keyof CargoFormValues)[]> = {
   route: ["pickUp", "delivery", "pickUpDate"],
   cargo: ["comodity", "shipmentType", "weight", "volume"],
   truck: ["truckType"],
-  price: ["price", "comment"],
+  payment: ["price", "payment"],
+  review: ["comment"],
 };

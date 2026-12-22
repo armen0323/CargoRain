@@ -9,7 +9,6 @@ import { formatPlaceName, getCargoAgeDate, getCargoLocations, getCompanyHref, pa
 import { useAuthStore } from "@/store/auth.store";
 import { CompanyLink, PostCardBody, usePostFacts } from "./cargo-facts";
 import { CompanyLockedNotice } from "./company-locked-notice";
-import { PostRow, usePostRowFacts } from "./post-row";
 
 interface LoadCardProps {
   cargo: Cargo;
@@ -63,30 +62,6 @@ function LoadCompany({ cargo }: { cargo: Cargo }) {
   const isApproved = useAuthStore((s) => isAccountApproved(s.user));
   if (cargo.company) return <CompanyLink name={cargo.company.companyName || t("load.viewCompany")} href={getCompanyHref(cargo.company, cargo.id)} />;
   return isApproved ? null : <CompanyLockedNotice />;
-}
-
-// The same load as a Board row (desktop, inside PostList)
-export function LoadRow({ cargo, showCompanyName }: { cargo: Cargo; showCompanyName?: boolean }) {
-  const { t } = useTranslation();
-  const { pickUp, delivery } = getCargoLocations(cargo);
-  const { capacity, details } = usePostRowFacts({ volume: cargo.volume, weight: cargo.weight, truckType: cargo.truckType, distanceKm: cargo.distance });
-  return (
-    <PostRow
-      ageIso={getCargoAgeDate(cargo)}
-      date={cargo.pickUpDate}
-      dateLabel={t("load.pickUp")}
-      from={
-        <Link href={`/freight/${cargo.id}`} className="block truncate outline-none after:absolute after:inset-0 after:content-['']">
-          {formatPlaceName(pickUp)}
-        </Link>
-      }
-      to={<span className="block truncate">{formatPlaceName(delivery)}</span>}
-      capacity={capacity}
-      details={details}
-      company={showCompanyName ? <LoadCompany cargo={cargo} /> : undefined}
-      price={parsePrice(cargo.price)}
-    />
-  );
 }
 
 export function LoadCardSkeleton() {

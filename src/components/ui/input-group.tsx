@@ -7,7 +7,7 @@ import { cn } from "@/helpers/utils/cn";
 import { fieldVariants } from "./field";
 
 type InputGroupProps = ComponentProps<"input"> & {
-  variant?: "primary" | "secondary" | "ghost";
+  variant?: "primary" | "secondary" | "soft" | "ghost";
   // Icon or text before / after the value, e.g. a search icon or "kg"
   start?: ReactNode;
   end?: ReactNode;

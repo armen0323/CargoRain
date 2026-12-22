@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/components/ui";
 import { refreshNotifications, refreshNotificationSettings } from "@/features/notifications/hooks/useNotifications";
+import { profileQueryKey } from "@/features/account/hooks/useProfile";
+import { refreshOffers } from "@/features/offers/hooks/useOffers";
 import { getNotificationHref } from "@/features/notifications/notification-target";
 import { OPEN_MESSAGE, PUSH_MESSAGE, syncPushDevice } from "@/features/notifications/push";
 import { useAuthStore } from "@/store/auth.store";
@@ -74,6 +76,10 @@ export function PushRegistration() {
       }
       if (message?.type !== PUSH_MESSAGE) return;
       refreshNotifications(queryClient);
+      // A new offer, or an answer to one: the open lists and the load catch up at once
+      if (message.data?.type?.startsWith("OFFER_")) refreshOffers(queryClient);
+      // The company was verified, or our team asked for something
+      if (message.data?.screen === "company") queryClient.invalidateQueries({ queryKey: profileQueryKey });
       if (document.visibilityState !== "visible" || !message.title) return;
       const id = message.data?.notificationId;
       const canOpen = !!id || !!getNotificationHref(message.data);

@@ -20,12 +20,13 @@
   --overlay-foreground: var(--foreground);
   --backdrop: oklch(0% 0 0 / 20%);
 
-  --muted: oklch(0.5517 0.0138 285.94);
+  --muted: oklch(0.51 0.0138 285.94);
   --default: oklch(94% 0.001 286.375);
   --default-foreground: var(--eclipse);
 
   --accent: oklch(0.6204 0.195 253.83);
   --accent-foreground: var(--snow);
+  --accent-solid: color-mix(in oklab, var(--accent) 82%, black);
 
   --field-background: var(--white);
   --field-foreground: oklch(0.2103 0.0059 285.89);
@@ -47,15 +48,9 @@
   --focus: var(--accent);
   --link: var(--foreground);
 
-  --surface-shadow:
-    0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06),
-    0 0 1px 0 rgba(0, 0, 0, 0.06);
-  --overlay-shadow:
-    0 2px 8px 0 rgba(0, 0, 0, 0.02), 0 -6px 12px 0 rgba(0, 0, 0, 0.01),
-    0 14px 28px 0 rgba(0, 0, 0, 0.03);
-  --field-shadow:
-    0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06),
-    0 0 1px 0 rgba(0, 0, 0, 0.06);
+  --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+  --overlay-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.02), 0 -6px 12px 0 rgba(0, 0, 0, 0.01), 0 14px 28px 0 rgba(0, 0, 0, 0.03);
+  --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="dark"] {
@@ -81,6 +76,7 @@
 
   --accent: oklch(0.6204 0.195 253.83);
   --accent-foreground: var(--snow);
+  --accent-solid: color-mix(in oklab, var(--accent) 82%, black);
 
   --field-background: oklch(0.2103 0.0059 285.89);
   --field-foreground: var(--foreground);

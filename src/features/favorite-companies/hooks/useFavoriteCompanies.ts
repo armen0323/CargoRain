@@ -1,3 +1,4 @@
+import { useLoadAllPages } from "@/features/favorites/hooks/useLoadAllPages";
 import { companyService } from "@/services/company.service";
 import { useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
 
@@ -5,8 +6,9 @@ const PAGE_SIZE = 20;
 
 export const favoriteCompaniesQueryKey = ["company", "favorites"] as const;
 
-const useFavoriteCompanies = () =>
-  useInfiniteQuery<PaginatedResponse<FavoriteCompany>, ApiError>({
+// The whole list: see useLoadAllPages
+const useFavoriteCompanies = () => {
+  const query = useInfiniteQuery<PaginatedResponse<FavoriteCompany>, ApiError>({
     queryKey: favoriteCompaniesQueryKey,
     queryFn: ({ pageParam }) =>
       companyService.getFavorites({
@@ -16,6 +18,9 @@ const useFavoriteCompanies = () =>
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) => (pagination.page < pagination.totalPages ? pagination.page + 1 : undefined),
   });
+  useLoadAllPages(query);
+  return query;
+};
 
 export default useFavoriteCompanies;
 

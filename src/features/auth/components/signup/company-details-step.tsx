@@ -6,7 +6,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { FormInput } from "@/components/form/form-fields";
 import { FormGrid, Select, TextField } from "@/components/ui";
-import { COUNTRY_CODES, countryFlags } from "@/consts";
+import { COUNTRY_CODES, countryFlags, ENABLED_COUNTRY_CODES } from "@/consts";
 import type { SignupInput } from "@/schema/auth.schema";
 
 function SectionTitle({ children }: { children: ReactNode }) {
@@ -52,6 +52,8 @@ export function CompanyDetailsStep() {
                     value: code,
                     label: t(`common.countries.${code}`),
                     icon: <span aria-hidden>{countryFlags[code]}</span>,
+                    // The others open later
+                    disabled: !ENABLED_COUNTRY_CODES.includes(code),
                   }))}
                 />
               )}

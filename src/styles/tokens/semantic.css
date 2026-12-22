@@ -42,6 +42,17 @@
   --color-accent-soft-foreground: var(--accent-soft-foreground);
   --color-accent-soft-hover: var(--accent-soft-hover);
   --color-accent-strong: var(--accent-strong);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-light: var(--accent-light);
+
+  --color-premium: var(--premium);
+  --color-premium-deep: var(--premium-deep);
+  --color-premium-foreground: var(--premium-foreground);
+  --color-premium-muted: var(--premium-muted);
+  --color-gold: var(--gold);
+  --color-gold-deep: var(--gold-deep);
+  --color-gold-foreground: var(--gold-foreground);
 
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);

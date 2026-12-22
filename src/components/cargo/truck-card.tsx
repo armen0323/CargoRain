@@ -10,9 +10,7 @@ import { formatPlaceName, parsePrice } from "@/helpers/utils/cargo-format";
 import { CompanyLink, PostCardBody, usePostFacts } from "./cargo-facts";
 import { CompanyLockedNotice } from "./company-locked-notice";
 import { cardShell } from "./load-card";
-import { PostRow, usePostRowFacts } from "./post-row";
 import { TruckStatusChip } from "./status-chip";
-import { Tooltip } from "@/components/ui/tooltip";
 import { useAuthStore } from "@/store/auth.store";
 
 interface TruckCardProps {
@@ -102,77 +100,5 @@ export function TruckCard({ truck, showCompanyName, showStatus, trailing, classN
         />
       </div>
     </article>
-  );
-}
-
-// The same truck as a Board row (desktop, inside PostList). Further destinations
-// sit behind "+N" in a tooltip instead of expanding the row.
-export function TruckRow({ truck, showCompanyName, showStatus, trailing }: Omit<TruckCardProps, "className">) {
-  const { t } = useTranslation();
-  const { from, destinations } = truck;
-  const isApproved = useAuthStore((s) => isAccountApproved(s.user));
-  const { capacity, details } = usePostRowFacts({
-    volume: truck.volume,
-    weight: truck.weight,
-    truckType: truck.truckType,
-    distanceKm: destinations.length === 1 ? destinations[0].distance : undefined,
-  });
-  const company = showCompanyName && truck.company;
-
-  const to = destinations.length ? (
-    <div className="flex min-w-0 items-center gap-2">
-      <span className="truncate">{formatPlaceName(destinations[0])}</span>
-      {destinations.length > 1 && (
-        <Tooltip
-          className="relative z-10 shrink-0"
-          content={destinations
-            .slice(1)
-            .map((d) => formatPlaceName(d))
-            .join(" · ")}
-        >
-          <span
-            tabIndex={0}
-            className="inline-flex h-6 items-center rounded-lg bg-accent-soft px-2 text-xs font-semibold text-accent-strong outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            +{destinations.length - 1}
-          </span>
-        </Tooltip>
-      )}
-    </div>
-  ) : (
-    <span className="text-muted">{t("truck.anyDirection")}</span>
-  );
-
-  const companyCell =
-    showCompanyName && !truck.company && !isApproved ? (
-      <CompanyLockedNotice />
-    ) : company || (showStatus && truck.status) ? (
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        {company && company.id && <CompanyLink name={company.companyName} href={`/company/${encodeURIComponent(company.id)}`} />}
-        {company && !company.id && <span className="truncate text-base font-semibold text-accent-strong">{company.companyName}</span>}
-        {showStatus && truck.status && <TruckStatusChip status={truck.status} />}
-      </div>
-    ) : undefined;
-
-  return (
-    <PostRow
-      ageIso={truck.editedAt ?? truck.createdAt}
-      date={truck.departureDate}
-      dateLabel={t("truck.availableFrom")}
-      fromIcon={TruckIcon}
-      toIcon={destinations.length ? MapPin : Compass}
-      from={
-        <Link href={`/truck/${truck.id}`} className="block truncate outline-none after:absolute after:inset-0 after:content-['']">
-          {formatPlaceName(from)}
-        </Link>
-      }
-      to={to}
-      capacity={capacity}
-      details={details}
-      company={companyCell}
-      price={parsePrice(truck.price)}
-      trailing={trailing}
-      isDimmed={truck.status === "cancelled" || truck.status === "freeze"}
-    />
   );
 }

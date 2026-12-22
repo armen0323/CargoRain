@@ -2,18 +2,21 @@
 
 import { FormGrid } from "@/components/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, MapPin, Package, Truck } from "lucide-react";
+import { CalendarDays, MapPin, Package, Truck, Wallet } from "lucide-react";
 import { useForm, useFormContext, useWatch, type DefaultValues } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { FormInput, FormTextArea } from "@/components/form/form-fields";
 import { FormDateInput, FormLocation, FormRadioCards } from "@/components/form/form-controls";
 import { StepForm } from "@/components/form/step-form";
-import { loadTypes, PRICE_CURRENCY_SYMBOL } from "@/consts";
-import { getTruckTypeLabel } from "@/helpers/utils/cargo-format";
+import { loadTypes } from "@/consts";
+import { formatFullDate, getPaymentSummary, getTruckTypeLabel } from "@/helpers/utils/cargo-format";
+import { toPaymentTerms } from "@/schema/payment.schema";
 import { CARGO_STEP_FIELDS, CARGO_STEPS, cargoSchema, type CargoFormValues, type CargoStep } from "@/schema/cargo.schema";
-import { shipmentTypeOptions, truckGrid, truckTypeOptions } from "./cargo-options";
+import { shipmentTypeOptions } from "./cargo-options";
+import { PaymentStep } from "./payment-step";
 import { RoutePreview } from "./route-preview";
 import { SummaryList } from "./summary-list";
+import { TruckTypeField } from "./truck-type-field";
 
 interface CargoFormProps {
   defaultValues: DefaultValues<CargoFormValues>;
@@ -23,7 +26,7 @@ interface CargoFormProps {
   submitLabel: string;
 }
 
-// The step-by-step load form (route → cargo → truck → price), shared by
+// The step-by-step load form (route → cargo → truck → payment → review), shared by
 // add-freight and edit-freight (mobile: features/freight/components/cargo-form.tsx)
 export function CargoForm({ defaultValues, onSubmit, isPending, submitLabel }: CargoFormProps) {
   const form = useForm<CargoFormValues>({ resolver: zodResolver(cargoSchema), mode: "onTouched", defaultValues });
@@ -40,8 +43,9 @@ export function CargoForm({ defaultValues, onSubmit, isPending, submitLabel }: C
         <>
           {step === "route" && <RouteStep />}
           {step === "cargo" && <CargoDetailsStep />}
-          {step === "truck" && <TruckStep />}
-          {step === "price" && <PriceStep onEdit={goToStep} />}
+          {step === "truck" && <TruckTypeField control={form.control} name="truckType" />}
+          {step === "payment" && <PaymentStep kind="load" />}
+          {step === "review" && <ReviewStep onEdit={goToStep} />}
         </>
       )}
     />
@@ -79,13 +83,8 @@ function CargoDetailsStep() {
   );
 }
 
-function TruckStep() {
-  const { t } = useTranslation();
-  const { control } = useFormContext<CargoFormValues>();
-  return <FormRadioCards control={control} name="truckType" options={truckTypeOptions(t)} gridClassName={truckGrid} />;
-}
-
-function PriceStep({ onEdit }: { onEdit: (step: CargoStep) => void }) {
+// The last look: everything entered, each row back to its step
+function ReviewStep({ onEdit }: { onEdit: (step: CargoStep) => void }) {
   const { t, i18n } = useTranslation();
   const { control } = useFormContext<CargoFormValues>();
   const values = useWatch({ control });
@@ -99,16 +98,6 @@ function PriceStep({ onEdit }: { onEdit: (step: CargoStep) => void }) {
 
   return (
     <>
-      <FormInput
-        control={control}
-        name="price"
-        label={t("load.price")}
-        description={t("load.priceHint")}
-        placeholder={t("load.enterShipmentPrice")}
-        inputMode="decimal"
-        start={PRICE_CURRENCY_SYMBOL}
-        className="sm:max-w-xs"
-      />
       <FormTextArea control={control} name="comment" label={t("load.comment")} placeholder={t("load.commentPlaceholder")} maxLength={1000} />
       <SummaryList
         items={[
@@ -116,11 +105,12 @@ function PriceStep({ onEdit }: { onEdit: (step: CargoStep) => void }) {
           {
             icon: CalendarDays,
             label: t("load.pickUpDate"),
-            value: values.pickUpDate ? values.pickUpDate.toLocaleDateString(i18n.language, { day: "numeric", month: "long", year: "numeric" }) : "",
+            value: values.pickUpDate ? formatFullDate(values.pickUpDate, t) : "",
             onEdit: () => onEdit("route"),
           },
           { icon: Package, label: t("load.cargoDetails"), value: cargoParts.join(" · "), onEdit: () => onEdit("cargo") },
           { icon: Truck, label: t("load.truckType"), value: values.truckType ? getTruckTypeLabel(values.truckType, t) : "", onEdit: () => onEdit("truck") },
+          { icon: Wallet, label: t("load.price"), value: getPaymentSummary(values.price, toPaymentTerms(values.payment ?? {}), i18n.language, t), onEdit: () => onEdit("payment") },
         ]}
       />
     </>

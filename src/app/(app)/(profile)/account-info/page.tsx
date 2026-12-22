@@ -2,12 +2,14 @@
 
 import { useTranslation } from "react-i18next";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
-import { Card, ErrorState, FormCardSkeleton, Skeleton } from "@/components/ui";
+import { ErrorState, FormCardSkeleton, Skeleton } from "@/components/ui";
+import { CompanyHead } from "@/features/account/components/company-head";
 import { ProfileForm } from "@/features/account/components/profile-form";
+import { VerificationAlert } from "@/features/account/components/verification-notice";
 import useProfile from "@/features/account/hooks/useProfile";
 import { useAuthStore } from "@/store/auth.store";
 
-// Mobile: app/(profile)/account-info.tsx
+// Mobile: app/(profile)/account-info.tsx. Opens with the same head card as Account
 export default function AccountInfoPage() {
   const { t } = useTranslation();
   const { data: profile, isPending, isError, refetch, isRefetching } = useProfile();
@@ -15,22 +17,18 @@ export default function AccountInfoPage() {
   const postsLoads = useAuthStore((s) => s.user?.companyType) !== "carrier";
 
   return (
-    <PageContainer size="form">
+    <PageContainer>
       <PageHeader title={t("account.accountInfo")} back={{ href: "/account", label: t("tabs.account") }} />
+      <CompanyHead />
+      <VerificationAlert />
       {isPending ? (
-        <div className="flex flex-col gap-6" aria-busy>
-          <FormCardSkeleton fields={8} hasTextArea />
+        <div className="flex flex-col gap-4" aria-busy>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.35fr_1fr]">
+            <FormCardSkeleton fields={4} hasTextArea />
+            <Skeleton className="h-96 rounded-3xl" />
+          </div>
           <FormCardSkeleton fields={3} columns={3} />
-          {postsLoads && (
-            <Card className="flex flex-col gap-5" aria-hidden>
-              <Skeleton className="h-6 w-32" />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Skeleton className="h-18 rounded-3xl" />
-                <Skeleton className="h-18 rounded-3xl" />
-              </div>
-            </Card>
-          )}
-          <Skeleton className="h-12 w-28 self-end rounded-3xl" />
+          {postsLoads && <Skeleton className="h-44 rounded-3xl" />}
         </div>
       ) : isError || !profile ? (
         <ErrorState title={t("account.loadProfileError")} onRetry={() => refetch()} isRetrying={isRefetching} />

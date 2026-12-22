@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { LocationSelect } from "@/components/cargo";
 import { Button } from "@/components/ui";
 import { defaultFilterValues } from "@/helpers/utils/board-filters";
-import { useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
+import { useActiveFilterValues, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
 // Route search on the Board (mobile: board/route-search.tsx, a popover from the
 // header pill). Pickup is required, delivery optional; Search saves the route as
@@ -17,6 +17,7 @@ export function RouteSearch({ board, layout = "inline", onSearched }: { board: B
   const { t } = useTranslation();
   const pickupId = useId();
   const saveFilter = useBoardFiltersStore((s) => s.saveFilter);
+  const activeValues = useActiveFilterValues(board);
   const [pickup, setPickup] = useState<PlaceLocation>();
   const [delivery, setDelivery] = useState<PlaceLocation>();
 
@@ -26,7 +27,8 @@ export function RouteSearch({ board, layout = "inline", onSearched }: { board: B
       document.getElementById(pickupId)?.focus();
       return;
     }
-    saveFilter(board, { ...defaultFilterValues(), pickup, delivery });
+    // Keeps what the active filter narrows besides the route (quick chips, day)
+    saveFilter(board, { ...defaultFilterValues(), ...activeValues, pickup, delivery });
     setPickup(undefined);
     setDelivery(undefined);
     onSearched?.();

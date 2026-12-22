@@ -80,7 +80,7 @@ it gets:
 
 | Group | Layout | Who |
 | --- | --- | --- |
-| `(public)` | slim header (logo, language, theme) | everyone: onboarding, preferences, legal |
+| `(public)` | slim header (logo, language, theme) | everyone: legal |
 | `(auth)` | split screen: welcome slides on the left, the form on the right; `GuestGuard` | signed-out users; a signed-in user goes to `?next=` or `/board` |
 | `(app)` | `AppShell` (sidebar from `lg`, bottom tabs below); `AuthGuard` + session-expired watcher | signed-in users; a guest goes to `/login?next=…` |
 
@@ -90,9 +90,8 @@ rehydrate. Every layout wraps its pages in `<Suspense>`, so pages can read `useS
 
 | Web route (`src/app/…`) | URL | load-board screen (`src/app/…`) | Status |
 | --- | --- | --- | --- |
-| `page.tsx` | `/` | `index.tsx` (welcome slides) | ✅ |
-| `(public)/onboarding` | `/onboarding` | `(public)/onboarding.tsx` | ✅ |
-| `(public)/preferences` | `/preferences` | `(public)/preferences.tsx` | ✅ browser notifications instead of push |
+| `page.tsx` | `/` | `index.tsx` | ✅ no onboarding on the web: goes straight to `/login` (or `/board` when signed in) |
+| — | — | `(public)/onboarding.tsx`, `(public)/preferences.tsx` | ✖ left out on purpose: language is in the auth header |
 | `(public)/legal/[key]` | `/legal/{terms,privacy,about}` | `(profile)/legal/[key].tsx` | ✅ public: sign-up links to it |
 | `(auth)/login` | `/login` | `(auth)/login.tsx` | ✅ |
 | `(auth)/signup` | `/signup` | `(auth)/signup.tsx` | ✅ 3 steps |

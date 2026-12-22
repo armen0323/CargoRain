@@ -44,6 +44,19 @@ class TruckService {
     }
   }
 
+  // Other companies' active posts. A To area also matches any-direction trucks
+  // Loads that fit this truck, by the same rule as the MATCHING_LOAD push:
+  // board-shaped items. Only the posting company (403 otherwise, 404 if gone);
+  // an inactive post gets an empty page
+  async getMatchingLoads(truckId: string, params: { page: number; limit: number }): Promise<PaginatedResponse<Cargo>> {
+    try {
+      const response = await api.get<PaginatedResponse<Cargo>>(`${truckPath(truckId)}/matching-loads`, { params });
+      return response.data;
+    } catch (error) {
+      return Promise.reject(toApiError(error));
+    }
+  }
+
   // Other companies' active posts, newest first by default
   async getBoard(params: TruckListParams & TruckBoardFilters): Promise<PaginatedResponse<Truck>> {
     try {

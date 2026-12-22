@@ -14,7 +14,8 @@ interface DialogProps {
   children?: ReactNode;
   footer?: ReactNode;
   // Wider dialogs for forms on desktop
-  size?: "sm" | "md" | "lg";
+  // xl: a map to choose a place on
+  size?: "sm" | "md" | "lg" | "xl";
   // "sheet": a bottom sheet below `sm` (mobile filters / pickers), centered above it
   variant?: "center" | "sheet";
   // Block closing (e.g. while a request runs)
@@ -22,7 +23,7 @@ interface DialogProps {
   className?: string;
 }
 
-const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl" };
+const SIZES = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-xl", xl: "max-w-3xl" };
 
 // Below `sm`: docked to the bottom edge, full width, top corners rounded, slides up
 const SHEET =

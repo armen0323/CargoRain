@@ -25,8 +25,9 @@ export const PASSWORD_RULES = {
 } as const;
 export type PasswordRule = keyof typeof PASSWORD_RULES;
 
-// Postal codes vary by country — letters, digits, spaces and dashes, 3–12 chars
-export const POSTAL_CODE_REGEX = /^[A-Za-z0-9\s-]{3,12}$/;
+// Postal codes vary by country — letters, digits, spaces and dashes, 3–12 chars. Starts with a letter
+// or digit, as the API requires
+export const POSTAL_CODE_REGEX = /^[A-Za-z0-9][A-Za-z0-9 -]{2,11}$/;
 
 // Messages are i18n keys — render them with t(error.message)
 // Terms consent isn't in the register API; it's validated here only.

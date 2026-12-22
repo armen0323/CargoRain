@@ -13,14 +13,28 @@
   --default-soft-hover: color-mix(in oklab, var(--default) 60%, transparent);
   --accent-hover: color-mix(in oklab, var(--accent) 90%, var(--accent-foreground) 10%);
   --accent-soft: color-mix(in oklab, var(--accent) 15%, transparent);
-  --accent-soft-foreground: color-mix(in oklab, var(--accent) 80%, var(--foreground) 20%);
+  /* Small text on the soft grounds: pulled further toward the foreground than in heroui-native,
+     for a contrast of 4.5 in every light theme */
+  --accent-soft-foreground: color-mix(in oklab, var(--accent) 50%, var(--foreground) 50%);
   /* Accent as text: skins with a light accent (mint, sky, lavender) fail contrast
      on white, so text uses the accent pulled toward the foreground. Web-only. */
-  --accent-strong: color-mix(in oklab, var(--accent) 62%, var(--foreground) 38%);
+  --accent-strong: color-mix(in oklab, var(--accent) 52%, var(--foreground) 48%);
+  /* The two ends of the accent's gradient (a company's cover and mark on Account). Web-only. */
+  --accent-shade: oklch(18% 0.06 275);
+  --accent-deep: color-mix(in oklab, var(--accent) 78%, var(--accent-shade));
+  --accent-light: color-mix(in oklab, var(--accent) 72%, white);
+  /* The plan card: a night ground and gold, the same in every theme. Web-only. */
+  --premium: oklch(26% 0.055 273);
+  --premium-deep: oklch(18% 0.035 275);
+  --premium-foreground: oklch(99% 0 0);
+  --premium-muted: oklch(85% 0.02 275);
+  --gold: oklch(84% 0.14 85);
+  --gold-deep: oklch(74% 0.15 72);
+  --gold-foreground: oklch(28% 0.06 75);
   --accent-soft-hover: color-mix(in oklab, var(--accent) 20%, transparent);
   --success-hover: color-mix(in oklab, var(--success) 90%, var(--success-foreground) 10%);
   --success-soft: color-mix(in oklab, var(--success) 15%, transparent);
-  --success-soft-foreground: color-mix(in oklab, var(--success) 70%, var(--foreground) 30%);
+  --success-soft-foreground: color-mix(in oklab, var(--success) 56%, var(--foreground) 44%);
   --success-soft-hover: color-mix(in oklab, var(--success) 20%, transparent);
   --warning-hover: color-mix(in oklab, var(--warning) 90%, var(--warning-foreground) 10%);
   --warning-soft: color-mix(in oklab, var(--warning) 15%, transparent);
@@ -28,7 +42,7 @@
   --warning-soft-hover: color-mix(in oklab, var(--warning) 20%, transparent);
   --danger-hover: color-mix(in oklab, var(--danger) 90%, var(--danger-foreground) 10%);
   --danger-soft: color-mix(in oklab, var(--danger) 15%, transparent);
-  --danger-soft-foreground: color-mix(in oklab, var(--danger) 80%, var(--foreground) 20%);
+  --danger-soft-foreground: color-mix(in oklab, var(--danger) 72%, var(--foreground) 28%);
   --danger-soft-hover: color-mix(in oklab, var(--danger) 20%, transparent);
   --field-hover: color-mix(in oklab, var(--field-background, var(--default)) 94%, var(--field-foreground, var(--foreground)) 6%);
   --field-border-hover: color-mix(in oklab, var(--border) 88%, var(--field-foreground, var(--foreground)) 10%);
@@ -43,14 +57,10 @@
  * desktop a dropdown needs to lift clearly off the page.
  */
 :root {
-  --popover-shadow:
-    0 16px 40px -12px rgba(15, 23, 42, 0.22), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
-  --card-hover-shadow:
-    0 12px 28px -12px rgba(15, 23, 42, 0.18), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
+  --popover-shadow: 0 16px 40px -12px rgba(15, 23, 42, 0.22), 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+  --card-hover-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.18), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
 }
 [data-theme$="dark"] {
-  --popover-shadow:
-    0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  --card-hover-shadow:
-    0 12px 28px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+  --popover-shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  --card-hover-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
 }

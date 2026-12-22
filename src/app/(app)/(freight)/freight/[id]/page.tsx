@@ -1,54 +1,31 @@
 "use client";
 
-import { ArrowRight, CalendarDays, ChevronRight, Clock, Heart, Pencil, Phone, Route, Star, Truck, User, Weight } from "lucide-react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { Box, CalendarDays, Clock, Hash, Heart, Layers, Pencil, ScanBox, Trash2, Truck, Weight } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CompanyLockedNotice, PostedAge, RouteMap } from "@/components/cargo";
+import { CompanyLockedNotice, PostedAge, RouteHeadline, RouteMap } from "@/components/cargo";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
-import { ButtonLink, Button, Card, CardTitle, ErrorState, NotFoundState, Separator, Skeleton, Tooltip } from "@/components/ui";
-import { loadTypes } from "@/consts";
-import { CargoContacts } from "@/features/freight/components/cargo-contacts";
+import { ShareButton } from "@/components/share-button";
+import { Button, ButtonLink, Card, Chip, ConfirmDialog, ErrorState, FactGrid, FactTile, NotFoundState, Surface, TonePill, Tooltip } from "@/components/ui";
+import { columns, DetailsSkeleton, mapSize, pageSpacing, PostComment, SafetyTip } from "@/features/freight/components/details-layout";
+import { PaymentTermsCard } from "@/features/freight/components/payment-terms-card";
+import { PostCompanyCard } from "@/features/freight/components/post-company-card";
+import { PostContactBar, PostPriceCard } from "@/features/freight/components/post-price-card";
+import { getLoadSummary, getMainContact } from "@/features/freight/components/post-summary";
 import { useCargoDetails, useToggleFavorite } from "@/features/freight/hooks/useCargoDetails";
+import { useDeleteCargo } from "@/features/my-shipments/hooks/useCargoActions";
+import { MakeOffer, ReceivedOffersLink } from "@/features/offers/components/load-offers";
+import { useAccountRole, useMyMemberId } from "@/features/team/hooks/useTeam";
+import { canManageListing } from "@/features/team/permissions";
+import { useNow } from "@/helpers/hooks/useNow";
 import { isAccountApproved } from "@/helpers/utils/account-status";
 import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
-import {
-  formatDuration,
-  formatNumber,
-  formatPlaceName,
-  formatPrice,
-  formatRouteDistance,
-  formatShortDate,
-  getCargoAgeDate,
-  getCompanyHref,
-  getTruckTypeLabel,
-  parsePrice,
-} from "@/helpers/utils/cargo-format";
-import { getPhoneUrl } from "@/helpers/utils/contact-links";
-import { trackContactTap } from "@/services/contact-tap.service";
+import { formatDuration, formatNumber, formatPlaceName, formatRouteDistance, getCargoAgeDate, getTruckTypeLabel } from "@/helpers/utils/cargo-format";
+import { cn } from "@/helpers/utils/cn";
+import { daysFrom } from "@/helpers/utils/days";
+import { LIVE_LISTING_MS } from "@/helpers/utils/live-polling";
 import { useAuthStore } from "@/store/auth.store";
-
-function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-default text-muted">{icon}</span>
-      <div className="flex min-w-0 flex-col">
-        <span className="text-xs font-medium text-muted">{label}</span>
-        <span className="truncate text-base font-medium text-foreground tabular-nums">{value}</span>
-      </div>
-    </div>
-  );
-}
-
-function Spec({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-xs font-medium text-muted">{label}</dt>
-      <dd className="text-base font-semibold wrap-break-word text-foreground tabular-nums">{value}</dd>
-    </div>
-  );
-}
 
 function FavoriteButton({ cargo }: { cargo: CargoDetails }) {
   const { t } = useTranslation();
@@ -56,77 +33,179 @@ function FavoriteButton({ cargo }: { cargo: CargoDetails }) {
   const label = cargo.isFavorite ? t("load.removeFromFavorites") : t("company.addToFavorites");
   return (
     <Tooltip content={label} side="bottom">
-      <Button variant="tertiary" isIconOnly aria-label={label} aria-pressed={cargo.isFavorite} disabled={isPending} onClick={() => mutate(!cargo.isFavorite)}>
-        <Heart size={18} aria-hidden className={cargo.isFavorite ? "fill-current text-danger" : undefined} />
+      <Button variant="surface" aria-label={label} aria-pressed={cargo.isFavorite} disabled={isPending} onClick={() => mutate(!cargo.isFavorite)}>
+        <Heart size={20} aria-hidden className={cargo.isFavorite ? "fill-current text-danger" : undefined} />
+        <span className="max-sm:hidden">{cargo.isFavorite ? t("web.loadPage.saved") : t("common.save")}</span>
       </Button>
     </Tooltip>
   );
 }
 
-// Mirrors the loaded page: map, pick-up/delivery card, details card on the
-// left; price and facts card in the side column
-function DetailsSkeleton() {
+// Region and country under the place name; a place the server doesn't know keeps the poster's address
+const getPlaceLine = (point: CargoDetailsPoint | null) => {
+  if (!point?.settlement) return undefined;
+  return [point.region, point.country].filter(Boolean).join(", ") || point.address;
+};
+
+// 0: the load is picked up today, 1: tomorrow; null until the client's clock is known
+function useDaysToPickUp(cargo: CargoDetails) {
+  const now = useNow();
+  return now != null ? daysFrom(now, cargo.pickUpDate) : null;
+}
+
+// Its number, age and whether it leaves today, beside the way back
+function LoadMeta({ cargo }: { cargo: CargoDetails }) {
+  const { t } = useTranslation();
+  const days = useDaysToPickUp(cargo);
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" aria-busy>
-      <div className="flex min-w-0 flex-col gap-6">
-        <Skeleton className="aspect-[16/7] rounded-3xl" />
-        <Card className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-hidden>
-          {[0, 1].map((i) => (
-            <div key={i} className="flex flex-col gap-2">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-6 w-40 max-w-full" />
-            </div>
-          ))}
-        </Card>
-        <Card className="flex flex-col gap-4" aria-hidden>
-          <Skeleton className="h-6 w-36" />
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="flex flex-col gap-1.5">
-                <Skeleton className="h-3 w-14" />
-                <Skeleton className="h-5 w-20" />
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
-      <Card className="flex flex-col gap-5" aria-hidden>
-        <div className="flex items-start justify-between gap-3">
-          <Skeleton className="h-8 w-32" />
-          <Skeleton className="mt-1.5 h-4 w-12" />
-        </div>
-        <div className="grid gap-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex items-center gap-3">
-              <Skeleton className="size-10 shrink-0 rounded-2xl" />
-              <div className="flex flex-1 flex-col gap-1.5">
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-4 w-28" />
-              </div>
-            </div>
-          ))}
-        </div>
-        <Skeleton className="h-14 w-full rounded-4xl" />
-      </Card>
-    </div>
+    <>
+      {cargo.shipmentNumber != null && (
+        <Chip variant="surface" className="tabular-nums">
+          <Hash size={14} aria-hidden />
+          <span className="sr-only">{t("load.shipmentNumber")}</span>
+          {cargo.shipmentNumber}
+        </Chip>
+      )}
+      <Chip variant="surface">
+        <Clock size={14} aria-hidden />
+        <PostedAge iso={getCargoAgeDate(cargo)} className="text-sm text-foreground" />
+      </Chip>
+      {(days === 0 || days === 1) && (
+        <TonePill tone="green" icon={CalendarDays}>
+          {t(days === 0 ? "web.loadPage.loadsToday" : "web.loadPage.loadsTomorrow")}
+        </TonePill>
+      )}
+    </>
   );
 }
 
-// Mobile: app/(freight)/freight/[id].tsx. Desktop: route and load details on
-// the left; price, key facts, the poster and their contacts in a side column.
-export default function FreightDetailsPage() {
-  const { t, i18n } = useTranslation();
-  const { id } = useParams<{ id: string }>();
-  const { data: cargo, isLoading, error, refetch, isRefetching } = useCargoDetails(id);
+function LoadActions({ cargo }: { cargo: CargoDetails }) {
   // Favorites need an approved company (the API answers 403 ACCOUNT_NOT_APPROVED before that)
   const isApproved = useAuthStore((s) => isAccountApproved(s.user));
-  const back = { href: "/board", label: t("tabs.board") };
+  const role = useAccountRole();
+  const myMemberId = useMyMemberId();
+  const share = <ShareButton kind="freight" id={cargo.id} title={`${formatPlaceName(cargo.pickUp)} → ${formatPlaceName(cargo.delivery)}`} />;
+  if (cargo.isMine) {
+    return (
+      <>
+        {share}
+        {canManageListing(cargo, role, myMemberId) && <OwnerActions cargo={cargo} />}
+      </>
+    );
+  }
+  return (
+    <>
+      {share}
+      {isApproved && <FavoriteButton cargo={cargo} />}
+    </>
+  );
+}
+
+// Edit and Delete on the company's own load
+function OwnerActions({ cargo }: { cargo: CargoDetails }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const [isOpen, setIsOpen] = useState(false);
+  const { mutate, isPending } = useDeleteCargo();
+  return (
+    <>
+      <ButtonLink href={`/freight/edit-freight?id=${cargo.id}`} variant="surface">
+        <Pencil size={16} aria-hidden /> {t("common.edit")}
+      </ButtonLink>
+      <Tooltip content={t("load.deleteFreight")} side="bottom">
+        <Button variant="danger-soft" isIconOnly aria-label={t("load.deleteFreight")} onClick={() => setIsOpen(true)}>
+          <Trash2 size={18} aria-hidden />
+        </Button>
+      </Tooltip>
+      <ConfirmDialog
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        title={t("myShipments.deleteLoadTitle")}
+        description={t("myShipments.deleteLoadDesc")}
+        confirmLabel={t("myShipments.deleteLoad")}
+        isDestructive
+        isPending={isPending}
+        onConfirm={() =>
+          mutate(cargo.id, {
+            onSuccess: () => {
+              setIsOpen(false);
+              router.push("/my-shipments");
+            },
+          })
+        }
+      />
+    </>
+  );
+}
+
+// The route and its map in one tinted frame. The map takes the height the screen leaves it
+function LoadRoute({ cargo }: { cargo: CargoDetails }) {
+  const { t, i18n } = useTranslation();
+  const { route } = cargo;
+  const from = formatPlaceName(cargo.pickUp);
+  const to = formatPlaceName(cargo.delivery);
+  return (
+    <Surface variant="tint" padding="none" className="flex min-w-0 flex-col p-2 md:flex-1">
+      <div className="px-2 pt-2 pb-4 sm:px-3">
+        <RouteHeadline
+          from={{ name: from, place: getPlaceLine(cargo.pickUp) }}
+          to={{ name: to, place: getPlaceLine(cargo.delivery) }}
+          distance={route ? formatRouteDistance(route.distanceM, i18n.language, t) : t("load.distanceUnknown")}
+          duration={route?.durationS != null ? t("web.loadPage.about", { duration: formatDuration(route.durationS, t) }) : undefined}
+        />
+      </div>
+      <RouteMap from={cargo.pickUp} to={cargo.delivery} fromLabel={from} toLabel={to} geometry={route?.geometry} aria-label={`${from} → ${to}`} className={mapSize} />
+    </Surface>
+  );
+}
+
+// The six facts of the load
+function LoadFacts({ cargo, ...grid }: { cargo: CargoDetails; isColumn?: boolean; className?: string }) {
+  const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const days = useDaysToPickUp(cargo);
+  const pickUpDate = new Date(cargo.pickUpDate);
+  // Our own month names, as on the Board: not every browser has Armenian ones
+  const day = `${pickUpDate.getDate()}\u00a0${t("web.datePicker.monthsShort").split(",")[pickUpDate.getMonth()]}`;
+  const near = days === 0 ? t("web.boardPage.today") : days === 1 ? t("web.boardPage.tomorrow") : null;
+  const type = cargo.shipmentType.toLowerCase();
+  const isKnownType = type === "ftl" || type === "ltl";
+  return (
+    <FactGrid {...grid}>
+      <FactTile icon={CalendarDays} tone="green" label={t("web.loadPage.pickUpDay")} value={near ? `${near}, ${day}` : day} shortValue={day} />
+      <FactTile
+        icon={Truck}
+        tone="teal"
+        label={t("web.loadPage.truck")}
+        value={getTruckTypeLabel(cargo.truckType, t)}
+        shortValue={cargo.truckType.toLowerCase() === "refrigerated" ? t("web.loadPage.reeferShort") : undefined}
+      />
+      <FactTile icon={Weight} tone="amber" label={t("load.weight")} value={`${formatNumber(cargo.weight, locale)} ${t("common.kg")}`} />
+      <FactTile icon={ScanBox} tone="violet" label={t("load.volume")} value={`${formatNumber(cargo.volume, locale)} ${t("common.meter")}³`} />
+      <FactTile
+        icon={Layers}
+        tone="indigo"
+        label={t("load.freightType")}
+        shortLabel={t("web.loadPage.type")}
+        value={isKnownType ? t(`web.loadPage.${type}`) : cargo.shipmentType}
+        shortValue={isKnownType ? t(`web.loadPage.${type}Short`) : undefined}
+      />
+      <FactTile icon={Box} tone="orange" label={t("web.loadPage.commodity")} value={cargo.comodity || t("web.loadPage.notSet")} isEmpty={!cargo.comodity} />
+    </FactGrid>
+  );
+}
+
+// Phones: one column, the price and "Call" stay at the bottom
+export default function FreightDetailsPage() {
+  const { t } = useTranslation();
+  const { id } = useParams<{ id: string }>();
+  const { data: cargo, isLoading, error, refetch, isRefetching } = useCargoDetails(id, { every: LIVE_LISTING_MS });
+  const back = { href: "/board", label: t("tabs.board") };
 
   if (isLoading) {
     return (
-      <PageContainer>
-        <PageHeader title={t("load.loadDetails")} back={back} />
+      <PageContainer className={pageSpacing}>
+        <PageHeader title={t("load.loadDetails")} back={back} isTitleInContent />
         <DetailsSkeleton />
       </PageContainer>
     );
@@ -135,7 +214,7 @@ export default function FreightDetailsPage() {
   if (error || !cargo) {
     const isGone = isNotFoundError(error);
     return (
-      <PageContainer>
+      <PageContainer className={pageSpacing}>
         <PageHeader title={t("load.loadDetails")} back={back} />
         {isGone ? (
           <NotFoundState
@@ -154,139 +233,39 @@ export default function FreightDetailsPage() {
     );
   }
 
-  // The API sends the price as a decimal string ("3900.00"), or null
-  const price = parsePrice(cargo.price);
-  const shipmentLabel = loadTypes.find((o) => o.value === cargo.shipmentType)?.label;
-  const contactPhone = cargo.postedBy?.phoneNumber || cargo.company?.phoneNumber || undefined;
-  const companyLocation = [cargo.company?.city, cargo.company?.country].filter(Boolean).join(", ");
-  const route = cargo.route;
-  const from = formatPlaceName(cargo.pickUp);
-  const to = formatPlaceName(cargo.delivery);
+  const title = `${formatPlaceName(cargo.pickUp)} → ${formatPlaceName(cargo.delivery)}`;
+  // Left out by the API until the viewer's account is approved
+  const company = cargo.isMine ? undefined : cargo.company;
+  const post = getLoadSummary(cargo);
+  const hasContact = !!getMainContact(post);
 
   return (
-    <PageContainer>
-      <PageHeader
-        title={
-          <span className="inline-flex flex-wrap items-center gap-x-3">
-            {from} <ArrowRight size={22} className="text-muted" aria-label="→" /> {to}
-          </span>
-        }
-        description={cargo.shipmentNumber != null ? `${t("load.shipmentNumber")} #${cargo.shipmentNumber}` : undefined}
-        back={back}
-        actions={
-          <>
-            {!cargo.isMine && isApproved && <FavoriteButton cargo={cargo} />}
-            {cargo.isMine && (
-              <ButtonLink href={`/freight/edit-freight?id=${cargo.id}`} variant="secondary">
-                <Pencil size={16} aria-hidden /> {t("common.edit")}
-              </ButtonLink>
-            )}
-          </>
-        }
-      />
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <RouteMap from={cargo.pickUp} to={cargo.delivery} fromLabel={from} toLabel={to} geometry={route?.geometry} aria-label={`${from} → ${to}`} className="aspect-[16/7]" />
-
-          <Card className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-xs font-medium text-muted">{t("load.pickUp")}</span>
-              <span className="text-lg font-semibold text-foreground">{from}</span>
-              {cargo.pickUp?.address && <span className="text-sm text-muted">{cargo.pickUp.address}</span>}
-            </div>
-            <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-xs font-medium text-muted">{t("load.delivery")}</span>
-              <span className="text-lg font-semibold text-foreground">{to}</span>
-              {cargo.delivery?.address && <span className="text-sm text-muted">{cargo.delivery.address}</span>}
-            </div>
-          </Card>
-
-          <Card className="flex flex-col gap-4">
-            <CardTitle as="h2">{t("load.loadDetails")}</CardTitle>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Spec label={t("load.freightType")} value={shipmentLabel ? t(shipmentLabel) : cargo.shipmentType} />
-              <Spec label={t("load.volume")} value={`${formatNumber(cargo.volume, locale)} ${t("common.meter")}³`} />
-              <Spec label={t("load.commodity")} value={cargo.comodity || "—"} />
-              <Spec label={t("load.shipmentNumber")} value={cargo.shipmentNumber != null ? `#${cargo.shipmentNumber}` : "—"} />
-            </dl>
-          </Card>
-
-          {cargo.comment && (
-            <Card className="flex flex-col gap-3">
-              <CardTitle as="h2">{t("load.comment")}</CardTitle>
-              <p className="text-base whitespace-pre-line text-foreground">{cargo.comment}</p>
-            </Card>
-          )}
+    <PageContainer className={pageSpacing}>
+      <PageHeader title={title} back={back} isTitleInContent meta={<LoadMeta cargo={cargo} />} actions={<LoadActions cargo={cargo} />} />
+      <div className={columns}>
+        <div className="flex min-w-0 flex-col gap-4">
+          <LoadRoute cargo={cargo} />
+          {/* With no company to show, the facts fill the side column */}
+          <LoadFacts cargo={cargo} className={company ? undefined : "xl:hidden"} />
+          {cargo.comment && <PostComment comment={cargo.comment} />}
         </div>
 
-        <aside className="flex flex-col gap-6 lg:sticky lg:top-6">
-          <Card className="flex flex-col gap-5">
-            <div className="flex items-start justify-between gap-3">
-              <span className={price != null ? "text-2xl font-bold text-foreground tabular-nums" : "text-lg font-semibold text-muted"}>
-                {price != null ? formatPrice(price, locale) : t("load.negotiable")}
-              </span>
-              <span className="inline-flex items-center gap-1.5 pt-1.5">
-                <Clock size={14} className="text-muted" aria-hidden />
-                <PostedAge iso={getCargoAgeDate(cargo)} />
-              </span>
-            </div>
-            <div className="grid gap-4">
-              <Fact icon={<CalendarDays size={18} />} label={t("load.pickUpDate")} value={formatShortDate(cargo.pickUpDate, locale)} />
-              <Fact icon={<Truck size={18} />} label={t("load.truckType")} value={getTruckTypeLabel(cargo.truckType, t)} />
-              <Fact icon={<Weight size={18} />} label={t("load.weight")} value={`${formatNumber(cargo.weight, locale)} ${t("common.kg")}`} />
-              <Fact icon={<Route size={18} />} label={t("load.route")} value={route ? formatRouteDistance(route.distanceM, locale, t) : t("load.distanceUnknown")} />
-            </div>
-            {route?.durationS != null && <p className="text-sm text-muted">{t("load.driveTime", { duration: formatDuration(route.durationS, t) })}</p>}
-            {!cargo.isMine && contactPhone && (
-              <ButtonLink href={getPhoneUrl(contactPhone)} size="lg" fullWidth onClick={() => trackContactTap("cargo", cargo.id, "phone")}>
-                <Phone size={18} aria-hidden /> {t("load.callContact")}
-              </ButtonLink>
-            )}
-          </Card>
-
-          {/* Who posted it — left out by the API until the viewer's account is approved */}
-          {!cargo.isMine &&
-            (cargo.company ? (
-              <Card className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs font-medium text-muted">{t("load.postedByCompany")}</span>
-                  <Link
-                    href={getCompanyHref(cargo.company, cargo.id)}
-                    className="inline-flex max-w-full items-center gap-1 self-start text-lg font-medium text-accent-strong hover:underline"
-                  >
-                    <span className="truncate">{cargo.company.companyName}</span>
-                    <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
-                  </Link>
-                  {companyLocation && <span className="text-sm text-muted">{companyLocation}</span>}
-                  {cargo.review && (
-                    <span className="inline-flex items-center gap-1 text-sm text-muted">
-                      <Star size={14} className="fill-current text-warning" aria-hidden />
-                      {cargo.review.rating != null ? `${cargo.review.rating.toFixed(1)} · ${cargo.review.count} ${t("common.reviews")}` : t("load.noReviewsYet")}
-                    </span>
-                  )}
-                </div>
-                {cargo.postedBy && (
-                  <>
-                    <Separator />
-                    <div className="flex items-center gap-3">
-                      <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
-                        <User size={18} aria-hidden />
-                      </span>
-                      <div className="flex min-w-0 flex-col">
-                        <span className="truncate font-medium text-foreground">{cargo.postedBy.fullName}</span>
-                        <span className="text-xs text-muted">{t(`account.team.roles.${cargo.postedBy.role}`)}</span>
-                      </div>
-                    </div>
-                  </>
-                )}
-                <CargoContacts target={{ type: "cargo", id: cargo.id }} company={cargo.company} postedBy={cargo.postedBy} />
-              </Card>
-            ) : (
+        {/* md: the poster beside the price; xl: one column, the price first */}
+        <aside className={cn("flex min-w-0 flex-col gap-4", company && "md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:grid-rows-[auto_1fr]")}>
+          <PostPriceCard post={post} className={cn(hasContact && "max-md:hidden", company && "md:max-xl:col-start-2")} />
+          {cargo.isMine ? <ReceivedOffersLink cargoId={cargo.id} /> : <MakeOffer cargo={cargo} />}
+          <PaymentTermsCard payment={cargo.payment} />
+          {company && <PostCompanyCard post={post} className="flex-auto md:max-xl:col-start-1 md:max-xl:row-span-2 md:max-xl:row-start-1" />}
+          {!cargo.isMine && !company && (
+            <Card padding="lg" className="border border-border/60">
               <CompanyLockedNotice />
-            ))}
+            </Card>
+          )}
+          {!company && <LoadFacts cargo={cargo} isColumn={cargo.isMine} className="flex-1 max-xl:hidden" />}
+          {!cargo.isMine && <SafetyTip className={company ? "tall:flex-auto" : undefined} />}
         </aside>
       </div>
+      {hasContact && <PostContactBar post={post} />}
     </PageContainer>
   );
 }

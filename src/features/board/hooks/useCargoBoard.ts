@@ -24,6 +24,9 @@ const useCargoBoard = (filters: CargoBoardFilters = {}, sort: BoardSort = DEFAUL
       }),
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) => (pagination.page < pagination.totalPages ? pagination.page + 1 : undefined),
+    // Coming back to the window must not move the list under the reader: new posts wait
+    // behind the "N new loads" pill (useBoardLatest)
+    refetchOnWindowFocus: false,
   });
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Building2, Mail, Package, Sparkles } from "lucide-react";
+import { BellRing, Building2, Mail, Sparkles, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
 import { ErrorState, SettingsGroup, SettingsRow, SettingsRowSkeleton, Switch, type SettingsTone } from "@/components/ui";
@@ -12,9 +12,9 @@ import { isBusinessAccount } from "@/features/team/permissions";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { useAuthStore } from "@/store/auth.store";
 
-const CATEGORIES: { key: NotificationSettingKey; icon: typeof Package; tone: SettingsTone }[] = [
+const CATEGORIES: { key: NotificationSettingKey; icon: LucideIcon; tone: SettingsTone }[] = [
+  // The API's only switchable category (GET /notification/settings → categories)
   { key: "matching", icon: Sparkles, tone: "green" },
-  { key: "listings", icon: Package, tone: "amber" },
 ];
 
 // No mobile screen yet. GET / PATCH /notification/settings, each person their own:

@@ -19,6 +19,9 @@ const useTruckBoard = (filters: TruckBoardFilters = {}, sort: BoardSort = DEFAUL
     queryFn: ({ pageParam }) => truckService.getBoard({ ...filters, sort, page: pageParam as number, limit: PAGE_SIZE }),
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) => (pagination.page < pagination.totalPages ? pagination.page + 1 : undefined),
+    // Coming back to the window must not move the list under the reader: new posts wait
+    // behind the "N new loads" pill (useBoardLatest)
+    refetchOnWindowFocus: false,
   });
 };
 

@@ -26,6 +26,8 @@ interface User {
   viberNumber?: string;
   isEmailNotification?: boolean;
   companyDescription?: string;
+  // GET /profile: the company's verification (pending, verified, info required)
+  verification?: CompanyVerification;
   // GET /profile: who is signed in — the company itself, or one of its members
   account?: ProfileAccount;
 }

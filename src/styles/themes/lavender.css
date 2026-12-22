@@ -24,7 +24,7 @@
   --overlay-foreground: oklch(21.03% 0.0059 305);
   --backdrop: oklch(0% 0 0 / 20%);
 
-  --muted: oklch(55.17% 0.0302 305);
+  --muted: oklch(51% 0.0302 305);
 
   --default: oklch(94% 0.0151 305);
   --default-foreground: oklch(21.03% 0.0059 305);
@@ -32,6 +32,7 @@
   /* Accent: Modern vibrant purple with pink undertones */
   --accent: oklch(77% 0.13 305);
   --accent-foreground: oklch(15% 0.026 305);
+  --accent-solid: var(--accent);
 
   /* Form Field Defaults - Colors */
   --field-background: oklch(100% 0.0076 305);
@@ -98,6 +99,7 @@
   /* Accent: Vibrant electric purple-pink */
   --accent: oklch(77% 0.13 305);
   --accent-foreground: oklch(15% 0.026 305);
+  --accent-solid: var(--accent);
 
   /* Form Field Defaults - Colors */
   --field-background: oklch(21.03% 0.0302 305);

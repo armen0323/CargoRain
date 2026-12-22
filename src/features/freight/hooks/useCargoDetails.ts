@@ -1,3 +1,4 @@
+import { livePolling, type LiveOptions } from "@/helpers/utils/live-polling";
 import { cargoService } from "@/services/cargo.service";
 import { useSettingsStore } from "@/store/settings.store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,12 +11,14 @@ export const cargoDetailsKey = (id: string, locale: string) => [...cargoQueryKey
 
 // GET /cargo/{id}. Place names come in the request language, so the locale is in the key.
 // 404 (gone, or not visible to this account) and 400 (not a GUID) are final — don't retry them
-export const useCargoDetails = (id: string) => {
+// `live`: keep it fresh while its page is open
+export const useCargoDetails = (id: string, live?: LiveOptions) => {
   const locale = useSettingsStore((s) => s.locale);
   return useQuery<CargoDetails, ApiError>({
     queryKey: cargoDetailsKey(id, locale),
     queryFn: () => cargoService.getCargo(id),
     enabled: !!id,
+    refetchInterval: livePolling(live),
     retry: (count, error) => error.status !== 404 && error.status !== 400 && count < 2,
   });
 };

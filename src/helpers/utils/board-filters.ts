@@ -32,6 +32,7 @@ export const isEmptyFilter = (v: BoardFilterValues) =>
   !v.delivery &&
   !v.truckType &&
   !v.shipmentType &&
+  !v.day &&
   !isNarrowed(v.price, FILTER_BOUNDS.price) &&
   !isNarrowed(v.weight, FILTER_BOUNDS.weight) &&
   !isNarrowed(v.volume, FILTER_BOUNDS.volume);
@@ -69,6 +70,7 @@ export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
   if (isNarrowed(v.volume, FILTER_BOUNDS.volume)) {
     [query.minVolume, query.maxVolume] = v.volume;
   }
+  if (v.day) query.pickUpDate = v.day;
   return query;
 };
 
@@ -76,8 +78,9 @@ export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
 // truck's location as `from` and where it can go as `to`
 export const toTruckBoardQuery = (v?: BoardFilterValues): TruckBoardFilters => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { pickupLat, pickupLng, pickupRadius, deliveryLat, deliveryLng, deliveryRadius, currency, ...rest } = toBoardQuery(v);
+  const { pickupLat, pickupLng, pickupRadius, deliveryLat, deliveryLng, deliveryRadius, currency, pickUpDate, ...rest } = toBoardQuery(v);
   const query: TruckBoardFilters = rest;
+  if (pickUpDate) query.departureDate = pickUpDate;
   if (pickupLat != null) {
     query.fromLat = pickupLat;
     query.fromLng = pickupLng;
@@ -101,6 +104,7 @@ export const getFilterLabel = (v: BoardFilterValues, t: TFunction) => {
   const to = shortPlace(v.delivery);
   if (from || to) parts.push(`${from ?? t("common.any")} → ${to ?? t("common.any")}`);
   if (v.truckType) parts.push(getTruckTypeLabel(v.truckType, t));
+  if (v.day) parts.push(v.day.slice(8, 10) + "." + v.day.slice(5, 7));
   if (v.shipmentType) {
     // Short code (FTL/LTL) keeps chips compact
     parts.push(loadTypes.find((o) => o.value === v.shipmentType)?.value ?? v.shipmentType);
@@ -113,4 +117,18 @@ export const getFilterLabel = (v: BoardFilterValues, t: TFunction) => {
   // Last, so a filter of only prices still names them: "Price · Favorites"
   if (v.favoriteCompanies) parts.push(t("load.favoritesOnlyChip"));
   return parts.join(" · ");
+};
+
+// How many things the filter narrows besides the route (the Filters button's count)
+export const countFilterFields = (v?: BoardFilterValues) => {
+  if (!v) return 0;
+  return [
+    v.truckType,
+    v.shipmentType,
+    v.favoriteCompanies,
+    v.day,
+    isNarrowed(v.price, FILTER_BOUNDS.price),
+    isNarrowed(v.weight, FILTER_BOUNDS.weight),
+    isNarrowed(v.volume, FILTER_BOUNDS.volume),
+  ].filter(Boolean).length;
 };

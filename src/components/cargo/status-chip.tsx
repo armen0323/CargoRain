@@ -18,6 +18,20 @@ export const CARGO_STATUS_COLOR: Record<CargoStatus, ChipColor> = {
   freeze: "default",
 };
 
+const DOT_COLOR: Record<ChipColor, string> = {
+  success: "bg-success",
+  accent: "bg-accent",
+  warning: "bg-warning",
+  danger: "bg-danger",
+  default: "bg-muted",
+  inverse: "bg-foreground",
+};
+
+// A status's colour as a dot, inside a status filter chip
+export function StatusDot({ color }: { color: ChipColor }) {
+  return <span aria-hidden className={`size-2 shrink-0 rounded-full ${DOT_COLOR[color]}`} />;
+}
+
 export function CargoStatusChip({ status, onClick }: { status: CargoStatus; onClick?: () => void }) {
   const { t } = useTranslation();
   return (
@@ -28,7 +42,7 @@ export function CargoStatusChip({ status, onClick }: { status: CargoStatus; onCl
   );
 }
 
-const TRUCK_STATUS_COLOR: Record<TruckStatus, ChipColor> = { active: "success", cancelled: "danger", freeze: "default" };
+export const TRUCK_STATUS_COLOR: Record<TruckStatus, ChipColor> = { active: "success", cancelled: "danger", freeze: "default" };
 
 export function TruckStatusChip({ status }: { status: TruckStatus }) {
   const { t } = useTranslation();

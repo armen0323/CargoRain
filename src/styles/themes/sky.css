@@ -24,7 +24,7 @@
   --overlay-foreground: oklch(21.03% 0.0059 225);
   --backdrop: oklch(0% 0 0 / 20%);
 
-  --muted: oklch(55.17% 0.0096 225);
+  --muted: oklch(51% 0.0096 225);
 
   --default: oklch(94% 0.0048 225);
   --default-foreground: oklch(21.03% 0.0059 225);
@@ -32,6 +32,7 @@
   /* Accent: Bright azure blue with clarity */
   --accent: oklch(78% 0.16 225);
   --accent-foreground: oklch(15% 0.03 225);
+  --accent-solid: var(--accent);
 
   /* Form Field Defaults - Colors */
   --field-background: oklch(100% 0.0024 225);
@@ -60,15 +61,9 @@
   --link: oklch(0.6 0.13 235);
 
   /* Shadows */
-  --surface-shadow:
-    0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06),
-    0 0 1px 0 rgba(0, 0, 0, 0.06);
-  --overlay-shadow:
-    0 2px 8px 0 rgba(0, 0, 0, 0.02), 0 -6px 12px 0 rgba(0, 0, 0, 0.01),
-    0 14px 28px 0 rgba(0, 0, 0, 0.03);
-  --field-shadow:
-    0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06),
-    0 0 1px 0 rgba(0, 0, 0, 0.06);
+  --surface-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+  --overlay-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.02), 0 -6px 12px 0 rgba(0, 0, 0, 0.01), 0 14px 28px 0 rgba(0, 0, 0, 0.03);
+  --field-shadow: 0 2px 4px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.06), 0 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 [data-theme="sky-dark"] {
@@ -103,6 +98,7 @@
   /* Accent: Electric cyan-blue glow */
   --accent: oklch(78% 0.16 225);
   --accent-foreground: oklch(15% 0.03 225);
+  --accent-solid: var(--accent);
 
   /* Form Field Defaults - Colors */
   --field-background: oklch(21.03% 0.0096 225);

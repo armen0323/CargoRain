@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CircleCheck, Copy, Heart, HeartOff, MoreHorizontal } from "lucide-react";
+import { Ban, CircleCheck, Copy, Heart, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, ConfirmDialog, Menu, Tooltip, useToast, type MenuItem } from "@/components/ui";
@@ -11,40 +11,50 @@ import { useAuthStore } from "@/store/auth.store";
 // Two carriers (or two customers) can't favorite each other; combo works with both
 const canFavoriteType = (mine?: CompanyType, theirs?: CompanyType) => !mine || !theirs || mine === "combo" || mine !== theirs;
 
-// The profile's "more" menu: favorite, copy docket number, block / unblock
+// The profile's heart. Not on our own company, a blocked one (400 COMPANY_IS_BLOCKED) or one of our own kind
+export function CompanyFavoriteButton({ profile }: { profile: CompanyProfile }) {
+  const { t } = useTranslation();
+  const me = useAuthStore((s) => s.user);
+  const { mutate, isPending } = useToggleCompanyFavorite(profile.id);
+  if (profile.id === me?.id || profile.isBlock || !canFavoriteType(me?.companyType, profile.companyType)) return null;
+  const isFavorite = !!profile.isFavorite;
+  const label = t(isFavorite ? "company.removeFromFavorites" : "company.addToFavorites");
+  return (
+    <Tooltip content={label} side="bottom">
+      <Button variant="surface" aria-label={label} aria-pressed={isFavorite} disabled={isPending} onClick={() => mutate(!isFavorite)}>
+        <Heart size={20} aria-hidden className={isFavorite ? "fill-current text-danger" : undefined} />
+        <span className="max-sm:hidden">{t(isFavorite ? "web.loadPage.saved" : "common.save")}</span>
+      </Button>
+    </Tooltip>
+  );
+}
+
+// Copies the docket number and says so
+export function useCopyDocket(docket?: number | null) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  return async () => {
+    if (docket == null) return;
+    await navigator.clipboard.writeText(String(docket));
+    toast.show({ variant: "success", label: t("company.docketCopied") });
+  };
+}
+
+// The profile's "more" menu: copy docket number, block / unblock
 // (mobile: features/company/components/company-actions.tsx)
 export function CompanyActionsMenu({ profile, companyName }: { profile?: CompanyProfile; companyName: string }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const me = useAuthStore((s) => s.user);
   const [isBlockDialogOpen, setIsBlockDialogOpen] = useState(false);
   const companyId = profile?.id ?? "";
   // Our own company can be opened too, but not favorited or blocked
   const isOwn = !!profile && profile.id === me?.id;
   const isBlocked = !!profile?.isBlock;
-  const isFavorite = !!profile?.isFavorite;
-  // A blocked company can't be favorited (400 COMPANY_IS_BLOCKED)
-  const canFavorite = !!profile && !isOwn && !isBlocked && canFavoriteType(me?.companyType, profile.companyType);
   const { mutate: setBlocked, isPending: isBlocking } = useBlockCompany();
-  const { mutate: setFavorite } = useToggleCompanyFavorite(companyId);
 
-  const copyDocket = async () => {
-    if (profile?.docket == null) return;
-    await navigator.clipboard.writeText(String(profile.docket));
-    toast.show({ variant: "success", label: t("company.docketCopied") });
-  };
+  const copyDocket = useCopyDocket(profile?.docket);
 
   const items: MenuItem[] = [
-    ...(canFavorite
-      ? [
-          {
-            key: "favorite",
-            label: t(isFavorite ? "company.removeFromFavorites" : "company.addToFavorites"),
-            icon: isFavorite ? <HeartOff size={16} /> : <Heart size={16} />,
-            onSelect: () => setFavorite(!isFavorite),
-          },
-        ]
-      : []),
     ...(profile?.docket != null ? [{ key: "docket", label: t("company.copyDocket"), icon: <Copy size={16} />, onSelect: copyDocket }] : []),
     ...(profile && !isOwn
       ? [
@@ -64,7 +74,7 @@ export function CompanyActionsMenu({ profile, companyName }: { profile?: Company
         label={t("company.moreActions")}
         trigger={(p) => (
           <Tooltip content={t("company.moreActions")} side="bottom">
-            <Button {...p} variant="tertiary" isIconOnly aria-label={t("company.moreActions")}>
+            <Button {...p} variant="surface" isIconOnly aria-label={t("company.moreActions")}>
               <MoreHorizontal size={18} aria-hidden />
             </Button>
           </Tooltip>

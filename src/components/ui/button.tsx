@@ -20,6 +20,19 @@ export const buttonVariants = tv({
       tertiary: "bg-default text-default-foreground hover:bg-default-hover",
       outline: "border border-border bg-transparent text-default-foreground hover:bg-default-soft",
       ghost: "bg-transparent text-default-foreground hover:bg-default-soft",
+      "ghost-accent": "bg-transparent text-accent-strong hover:bg-accent-soft",
+      "accent-soft": "bg-accent-soft text-accent-soft-foreground hover:bg-accent-soft-hover",
+      // The page's own ground on a white card: a calm action beside VoteControl (a post's replies)
+      quiet: "bg-background text-foreground hover:bg-default-soft",
+      // White on a tinted surface (Board search's Filters)
+      surface: "bg-surface text-default-foreground shadow-surface hover:bg-surface-hover",
+      // The text colour of the tinted card it sits on (forum safety tip)
+      inherit: "bg-transparent text-current hover:bg-current/10",
+      // On Surface variant="accent": the inverted main action, and the quieter ones beside it
+      "on-accent": "bg-accent-foreground text-accent-solid hover:bg-accent-foreground/90",
+      "on-accent-soft": "bg-accent-foreground/15 text-accent-foreground hover:bg-accent-foreground/25",
+      // On Surface variant="premium"
+      "on-premium": "bg-premium-foreground text-premium-deep hover:bg-premium-foreground/90",
       danger: "bg-danger text-danger-foreground hover:bg-danger-hover",
       "danger-soft": "bg-danger-soft text-danger-soft-foreground hover:bg-danger-soft-hover",
     },

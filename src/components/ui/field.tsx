@@ -16,7 +16,13 @@ export const fieldVariants = tv({
   ],
   variants: {
     // ghost: no fill or shadow, for fields grouped inside one surface (Board toolbar)
-    variant: { primary: "", secondary: "bg-default shadow-none", ghost: "min-h-10 border-transparent bg-transparent shadow-none hover:bg-default-soft" },
+    // soft: the page's ground in a hairline, for fields inside a white card (Account info)
+    variant: {
+      primary: "",
+      soft: "border border-border bg-background shadow-none hover:bg-background-secondary",
+      secondary: "bg-default shadow-none",
+      ghost: "min-h-10 border-transparent bg-transparent shadow-none hover:bg-default-soft",
+    },
   },
   defaultVariants: { variant: "primary" },
 });
@@ -33,12 +39,12 @@ export function FieldError({ className, ...props }: ComponentProps<"p">) {
   return <p role="alert" className={cn("px-1.5 text-sm text-danger", className)} {...props} />;
 }
 
-type InputProps = ComponentProps<"input"> & { variant?: "primary" | "secondary" };
+type InputProps = ComponentProps<"input"> & { variant?: "primary" | "secondary" | "soft" };
 export function Input({ className, variant, ...props }: InputProps) {
   return <input className={fieldVariants({ variant, className })} {...props} />;
 }
 
-type TextAreaProps = ComponentProps<"textarea"> & { variant?: "primary" | "secondary" };
+type TextAreaProps = ComponentProps<"textarea"> & { variant?: "primary" | "secondary" | "soft" };
 export function TextArea({ className, variant, ...props }: TextAreaProps) {
   return <textarea className={fieldVariants({ variant, className: cn("min-h-24 py-3", className) })} {...props} />;
 }
@@ -102,7 +108,8 @@ export function TextField({ label, description, error, isRequired, className, ch
 // side. 2 columns from 36rem, so a column (≥ 17.5rem) fits long labels such
 // as "Ընկերության գրանցման համար" and their errors on one line.
 // 3 columns only from 56rem, so a phone field (dial-code menu + number) keeps room to type.
-const FORM_GRID_COLUMNS = { 2: "@xl:grid-cols-2", 3: "@xl:grid-cols-2 @4xl:grid-cols-3" } as const;
+// "short": 2 columns already from 24rem, for short labels only (city + postal code)
+const FORM_GRID_COLUMNS = { short: "@sm:grid-cols-2", 2: "@xl:grid-cols-2", 3: "@xl:grid-cols-2 @4xl:grid-cols-3" } as const;
 
 // Fields side by side (city + postal code, weight + volume). Inputs in a row
 // stay aligned even when a label wraps or a field shows an error: see

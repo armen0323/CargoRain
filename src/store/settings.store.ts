@@ -7,12 +7,10 @@ export type NotificationStatus = "idle" | "granted" | "denied" | "unavailable";
 interface SettingsState {
   rehydrated: boolean;
   locale: LanguageCode;
-  onboardingCompleted: boolean;
   notificationStatus: NotificationStatus;
   hasCompletedSetup: boolean;
   setNotificationStatus: (status: NotificationStatus) => void;
 
-  setOnboardingCompleted: (completed: boolean) => void;
   setRehydrated: (rehydrated: boolean) => void;
   setLocale: (locale: LanguageCode) => void;
   completeSetup: () => void;
@@ -26,13 +24,9 @@ export const useSettingsStore = create<SettingsState>()(
       notificationStatus: "idle",
       hasCompletedSetup: false,
 
-      onboardingCompleted: false,
       setNotificationStatus: (notificationStatus) => set({ notificationStatus }),
       completeSetup: () => set({ hasCompletedSetup: true }),
 
-      setOnboardingCompleted: (completed) => {
-        set({ onboardingCompleted: completed });
-      },
       setRehydrated: (rehydrated) => {
         set({ rehydrated });
       },

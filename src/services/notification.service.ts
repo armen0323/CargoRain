@@ -43,7 +43,7 @@ class NotificationService {
     return request(() => api.get<NotificationSettings>(`${EndpointsEnum.notifications}/settings`));
   }
 
-  // Any of push / listings / matching, at least one; answers the whole settings object
+  // Any of push / matching, at least one; answers the whole settings object
   updateSettings(changes: NotificationSettingsChange) {
     return request(() => api.patch<NotificationSettings>(`${EndpointsEnum.notifications}/settings`, changes));
   }

@@ -1,6 +1,23 @@
 "use client";
 
-import { Ban, Bell, ChevronLeft, CircleUser, Heart, LayoutList, Map, Menu, Package, Search, Star, Truck, type LucideIcon } from "lucide-react";
+import {
+  Ban,
+  Bell,
+  ChartColumn,
+  ChevronLeft,
+  CircleUser,
+  HandCoins,
+  Heart,
+  LayoutList,
+  Map,
+  Menu,
+  MessagesSquare,
+  Package,
+  Search,
+  Star,
+  Truck,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -51,6 +68,7 @@ const SIDEBAR_GROUPS: { titleKey: string; items: NavItem[] }[] = [
       { href: "/favorites", labelKey: "tabs.favorites", icon: Heart },
       { href: "/map", labelKey: "tabs.map", icon: Map },
       { href: "/notifications", labelKey: "tabs.notifications", icon: Bell },
+      { href: "/forum", labelKey: "forum.title", icon: MessagesSquare },
     ],
   },
   {
@@ -63,6 +81,11 @@ const SIDEBAR_GROUPS: { titleKey: string; items: NavItem[] }[] = [
   },
 ];
 const SIDEBAR_TABS = ["/board", "/my-shipments"];
+// After the two tabs; on phones they are in My Shipments' header and in Account
+const SIDEBAR_WORK: NavItem[] = [
+  { href: "/offers", labelKey: "offers.title", icon: HandCoins },
+  { href: "/analytics", labelKey: "analytics.title", icon: ChartColumn },
+];
 
 const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
@@ -83,11 +106,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
           <div className="flex flex-col gap-1">
-            {tabs
-              .filter((item) => SIDEBAR_TABS.includes(item.href))
-              .map((item) => (
-                <SidebarLink key={item.href} item={item} label={t(item.labelKey)} active={isActive(pathname, item.href)} />
-              ))}
+            {[...tabs.filter((item) => SIDEBAR_TABS.includes(item.href)), ...SIDEBAR_WORK].map((item) => (
+              <SidebarLink key={item.href} item={item} label={t(item.labelKey)} active={isActive(pathname, item.href)} />
+            ))}
           </div>
           {SIDEBAR_GROUPS.map((group) => (
             <div key={group.titleKey} className="flex flex-col gap-1">
@@ -98,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   item={item}
                   label={t(item.labelKey)}
                   active={isActive(pathname, item.href)}
-                  badge={item.href === "/notifications" && <CountBadge count={unreadCount} label={unreadLabel} className="ml-auto" />}
+                  badge={item.href === "/notifications" && <CountBadge count={unreadCount} label={unreadLabel} tone="accent" className="ml-auto" />}
                 />
               ))}
             </div>
@@ -185,24 +206,70 @@ interface PageHeaderProps {
   actions?: ReactNode;
   // Detail screens (load, company, settings pages): a link back to the list
   back?: { href: string; label: ReactNode };
+  // The page shows its h1 itself, inside its first card (a forum post): only the
+  // back link is drawn here, with `meta` (chips) and `actions` on its line; `title` still names the browser tab
+  isTitleInContent?: boolean;
+  // "hero": a section's landing page (the forum) in a framed band with a soft
+  // accent glow, a larger title, an eyebrow above it and facts under it
+  variant?: "default" | "hero";
+  // hero only: a small label above the title
+  eyebrow?: ReactNode;
+  // hero: short facts under the description (icon + text). isTitleInContent: chips after the back link
+  meta?: ReactNode;
 }
 
-export function PageHeader({ title, description, actions, back }: PageHeaderProps) {
+export function PageHeader({ title, description, actions, back, isTitleInContent, variant = "default", eyebrow, meta }: PageHeaderProps) {
   useDocumentTitle(title);
+  if (variant === "hero") {
+    return (
+      <header className="relative isolate overflow-hidden rounded-3xl border border-border/60 bg-surface shadow-surface">
+        {/* The glow is drawn from the theme's accent, so every theme gets its own */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(70%_120%_at_100%_0%,var(--accent-soft),transparent_70%)]" />
+        <div
+          aria-hidden
+          className="absolute inset-y-0 right-0 -z-10 w-1/2 bg-[radial-gradient(var(--border)_1px,transparent_1px)] mask-l-from-0% mask-l-to-100% bg-size-[18px_18px] opacity-70"
+        />
+        <div className="flex flex-col gap-5 p-5 sm:p-8 md:flex-row md:items-end md:justify-between">
+          <div className="flex min-w-0 flex-col gap-3">
+            {eyebrow && <span className="inline-flex w-fit items-center gap-1.5 rounded-3xl bg-accent-soft px-3 py-1 text-xs font-medium text-accent-strong">{eyebrow}</span>}
+            <div className="flex flex-col gap-2">
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
+              {description && <p className="max-w-(--reading-max-width) text-base text-muted">{description}</p>}
+            </div>
+            {meta && <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-muted">{meta}</div>}
+          </div>
+          {actions && <div className="flex shrink-0 flex-col gap-3 max-md:w-full md:items-end">{actions}</div>}
+        </div>
+      </header>
+    );
+  }
+  const backLink = back && (
+    <Link href={back.href} className="-my-1 -ml-1 inline-flex w-fit items-center gap-1 rounded-lg px-1 py-1 text-sm text-muted transition-colors hover:text-foreground">
+      <ChevronLeft size={16} aria-hidden /> {back.label}
+    </Link>
+  );
+  if (isTitleInContent && (meta || actions)) {
+    // Phones: the way back and the action, the chips on a line under them
+    return (
+      <div className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-2">
+        {backLink}
+        {meta && <div className="order-1 flex flex-wrap items-center gap-2 max-sm:w-full sm:order-none">{meta}</div>}
+        {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-2">
-      {back && (
-        <Link href={back.href} className="-ml-1 inline-flex w-fit items-center gap-1 rounded-lg px-1 text-sm text-muted transition-colors hover:text-foreground">
-          <ChevronLeft size={16} aria-hidden /> {back.label}
-        </Link>
-      )}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
-          {description && <p className="max-w-(--reading-max-width) text-sm text-muted">{description}</p>}
+      {backLink}
+      {!isTitleInContent && (
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-2xl font-semibold text-foreground">{title}</h1>
+            {description && <p className="max-w-(--reading-max-width) text-sm text-muted">{description}</p>}
+          </div>
+          {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
-      </div>
+      )}
     </div>
   );
 }
@@ -225,8 +292,42 @@ export function PageContainer({ children, className, size = "full" }: { children
   );
 }
 
-// Controls that stay pinned at the top while a long list scrolls (Board tabs,
-// search, filters), grouped on one surface. The band around it has the page's
+// Phones (below md): a page's main action pinned above the tab bar while the
+// page scrolls (a load's price and "Call"). The empty block keeps the page's end clear of
+// it, and toasts rise above it (--bottom-bar-height, styles/base.css)
+export function BottomActionBar({ children, variant = "surface" }: { children: ReactNode; variant?: "surface" | "accent" }) {
+  return (
+    <div className="h-14 md:hidden">
+      <div
+        data-bottom-bar
+        className={cn(
+          "fixed inset-x-3 bottom-[calc(var(--mobile-tabbar-height)+0.75rem)] z-(--z-sticky) mx-auto flex max-w-lg items-center gap-3 rounded-4xl py-2.5 pr-2.5 pl-4.5 shadow-popover",
+          variant === "accent" ? "bg-accent-solid text-accent-foreground" : "border border-border bg-surface",
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// A long form's changes waiting to be saved: a bar that stays in sight at the bottom of the screen until
+// they are saved or dropped. Render it last in the form, only while there are changes
+export function SaveBar({ message, children }: { message: ReactNode; children: ReactNode }) {
+  return (
+    <div
+      data-bottom-bar
+      role="status"
+      className="sticky bottom-[calc(var(--mobile-tabbar-height)+0.75rem)] z-(--z-sticky) flex animate-toast-in flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-surface py-3 pr-3 pl-5 shadow-popover max-sm:px-3 lg:bottom-6"
+    >
+      <p className="text-sm font-medium text-foreground max-sm:px-1.5">{message}</p>
+      <div className="flex gap-2.5 max-sm:w-full max-sm:*:flex-1">{children}</div>
+    </div>
+  );
+}
+
+// Controls that stay pinned at the top while a long list scrolls (the forum's
+// tabs), grouped on one surface. The band around it has the page's
 // own background, so the list slides under it without visible edges; the
 // surface lifts with a shadow once it is stuck. On mobile it sits under the
 // sticky app header (h-14).
@@ -264,6 +365,22 @@ export function StickyToolbar({ children, className }: { children: ReactNode; cl
         )}
       >
         {children}
+      </div>
+    </div>
+  );
+}
+
+// A one-line stand-in for a tall block that has scrolled away (the Board's
+// search). Put it first inside the list's container: it pins to the top there
+// and takes no room, so the list doesn't jump when it appears.
+export function RevealToolbar({ isShown, label, children }: { isShown: boolean; label: string; children: ReactNode }) {
+  if (!isShown) return null;
+  return (
+    <div className="sticky top-14 z-(--z-sticky) h-0 lg:top-0">
+      <div className="absolute inset-x-0 top-0 -mx-4 bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <div role="toolbar" aria-label={label} className="@container rounded-3xl border border-border/60 bg-surface p-2 shadow-popover">
+          {children}
+        </div>
       </div>
     </div>
   );

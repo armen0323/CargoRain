@@ -1,7 +1,8 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Circle } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Chip, StrengthMeter, type StrengthLevel } from "@/components/ui";
 import { cn } from "@/helpers/utils/cn";
 import { PASSWORD_RULES, type PasswordRule } from "@/schema/auth.schema";
 
@@ -34,5 +35,31 @@ export function PasswordRules({ password, id }: { password: string; id?: string 
         );
       })}
     </ul>
+  );
+}
+
+// The same rules as a strength meter with a chip for each (Change password)
+export function PasswordStrength({ password }: { password: string }) {
+  const { t } = useTranslation();
+  const met = RULES.filter((rule) => PASSWORD_RULES[rule](password));
+  const level: StrengthLevel = met.length === RULES.length ? "strong" : met.length > 2 ? "medium" : "weak";
+  return (
+    <div className="flex flex-col gap-3">
+      <StrengthMeter value={met.length} max={RULES.length} level={level} label={t("auth.security.strength")} levelLabel={password ? t(`auth.security.${level}`) : undefined} />
+      <ul className="flex flex-wrap gap-2">
+        {RULES.map((rule) => {
+          const isMet = met.includes(rule);
+          return (
+            <li key={rule}>
+              <Chip variant="soft" size="sm" color={isMet ? "success" : "default"}>
+                {isMet ? <Check size={14} aria-hidden /> : <Circle size={12} aria-hidden />}
+                {t(`auth.passwordRules.${rule}`)}
+                <span className="sr-only">{isMet ? " ✓" : ""}</span>
+              </Chip>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

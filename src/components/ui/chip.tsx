@@ -5,12 +5,23 @@ import { tv, type VariantProps } from "tailwind-variants";
 export const chipVariants = tv({
   base: "inline-flex shrink-0 items-center justify-center gap-1 overflow-hidden font-medium whitespace-nowrap",
   variants: {
-    variant: { primary: "", secondary: "bg-default", tertiary: "bg-transparent", soft: "" },
-    color: { accent: "", default: "", success: "", warning: "", danger: "" },
+    variant: {
+      primary: "",
+      secondary: "bg-default",
+      tertiary: "bg-transparent",
+      soft: "",
+      outline: "border border-border bg-surface text-foreground",
+      surface: "bg-surface text-foreground",
+    },
+    color: { accent: "", default: "", success: "", warning: "", danger: "", inverse: "" },
     size: {
       sm: "rounded-xl px-2 py-0.5 text-xs",
       md: "rounded-2xl px-3 py-1 text-sm",
       lg: "rounded-3xl px-4 py-1.5 text-base",
+      // 36px filter chips in a toolbar (forum topics)
+      filter: "h-9 gap-1.5 rounded-3xl px-3.5 text-sm",
+      // 40px: one choice that changes the page (a truck's destinations)
+      choice: "h-10 gap-2 rounded-3xl pr-3.5 pl-3 text-sm",
     },
     isPressable: {
       true: "cursor-pointer transition-opacity duration-(--duration-fast) hover:opacity-80 active:opacity-70",
@@ -22,6 +33,8 @@ export const chipVariants = tv({
     { variant: "primary", color: "success", className: "bg-success text-success-foreground" },
     { variant: "primary", color: "warning", className: "bg-warning text-warning-foreground" },
     { variant: "primary", color: "danger", className: "bg-danger text-danger-foreground" },
+    // The selected filter: the page's own ink, so it stands out in every theme
+    { variant: ["primary", "outline", "surface"], color: "inverse", className: "border-transparent bg-background-inverse text-background" },
     { variant: "soft", color: "accent", className: "bg-accent-soft text-accent-soft-foreground" },
     { variant: "soft", color: "default", className: "bg-default text-default-foreground" },
     { variant: "soft", color: "success", className: "bg-success-soft text-success-soft-foreground" },

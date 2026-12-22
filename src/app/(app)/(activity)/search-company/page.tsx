@@ -6,13 +6,29 @@ import { useTranslation } from "react-i18next";
 import { CompanyList, CompanyRow, CompanyRowSkeleton } from "@/components/cargo";
 import { PageContainer, PageHeader } from "@/components/layout/app-shell";
 import { Chip, EmptyState, ErrorState, InfiniteLoader, SearchField } from "@/components/ui";
+import { AccountLockedCard } from "@/features/account/components/verification-notice";
 import useCompanySearch from "@/features/search-company/hooks/useCompanySearch";
+import { getAccountLock } from "@/helpers/utils/account-status";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { cn } from "@/helpers/utils/cn";
+import { useAuthStore } from "@/store/auth.store";
 
 // Mobile: app/(activity)/search-company.tsx. Find a company by name or docket
 // number and open its profile.
 export default function SearchCompanyPage() {
+  const { t } = useTranslation();
+  // Other companies open up once our team verifies this one
+  const isLocked = useAuthStore((s) => !!getAccountLock(s.user));
+  if (!isLocked) return <CompanySearch />;
+  return (
+    <PageContainer>
+      <PageHeader title={t("tabs.searchCompany")} />
+      <AccountLockedCard description={t("web.searchLockedDesc")} />
+    </PageContainer>
+  );
+}
+
+function CompanySearch() {
   const { t } = useTranslation();
   const [text, setText] = useState("");
   const { data, error, isError, isFetching, isFetchingNextPage, isPlaceholderData, hasNextPage, fetchNextPage, refetch, isRefetching, isDebouncing, hasQuery } =

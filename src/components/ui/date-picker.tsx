@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { useNow } from "@/helpers/hooks/useNow";
+import { formatFullDate } from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
 import { Button } from "./button";
 import { fieldVariants } from "./field";
@@ -16,6 +17,8 @@ interface DatePickerProps {
   min?: Date | "today";
   max?: Date;
   placeholder?: string;
+  // ghost: no fill, inside another surface (Board search)
+  variant?: "primary" | "secondary" | "ghost";
   // Shows "Clear" in the calendar (optional dates only)
   isClearable?: boolean;
   disabled?: boolean;
@@ -43,7 +46,7 @@ const dayKey = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.
 // be styled and ignores the app's language). Weeks start on Monday, except in
 // English. Keyboard: arrows move a day / week, PageUp/PageDown a month,
 // Home/End the week's ends, Enter picks, Escape closes.
-export function DatePicker({ value, onChange, min, max, placeholder, isClearable, disabled, id, name, ref, onBlur, className, ...aria }: DatePickerProps) {
+export function DatePicker({ value, onChange, min, max, placeholder, variant, isClearable, disabled, id, name, ref, onBlur, className, ...aria }: DatePickerProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { isOpen, setIsOpen, triggerRef, panelRef, position } = usePopover<HTMLButtonElement>("bottom-start", { maxHeight: 440, minSpace: 380 });
@@ -62,10 +65,9 @@ export function DatePicker({ value, onChange, min, max, placeholder, isClearable
   const weekStart = locale.startsWith("en") ? 0 : 1;
   // Names come from the translations: browsers' Intl data often lacks Armenian
   const monthNames = t("web.datePicker.months").split(",");
-  const monthNamesOf = t("web.datePicker.monthsOf").split(",");
   const weekdayNames = t("web.datePicker.weekdays").split(",");
   const weekdays = Array.from({ length: 7 }, (_, i) => weekdayNames[(i + weekStart) % 7]);
-  const formatDate = (date: Date) => t("web.datePicker.date", { day: date.getDate(), month: monthNamesOf[date.getMonth()], year: date.getFullYear() });
+  const formatDate = (date: Date) => formatFullDate(date, t);
 
   const year = focused.getFullYear();
   const month = focused.getMonth();
@@ -150,7 +152,7 @@ export function DatePicker({ value, onChange, min, max, placeholder, isClearable
         aria-describedby={aria["aria-describedby"]}
         disabled={disabled}
         onClick={() => (isOpen ? close(false) : open())}
-        className={fieldVariants({ className: cn("flex cursor-pointer items-center gap-2 text-left", isOpen && "ring-2 ring-focus", className) })}
+        className={fieldVariants({ variant, className: cn("flex cursor-pointer items-center gap-2 text-left", isOpen && "ring-2 ring-focus", className) })}
       >
         <CalendarDays size={18} aria-hidden className="shrink-0 text-muted" />
         <span className={cn("flex-1 truncate", !label && "text-field-placeholder")}>{label ?? placeholder ?? t("web.datePicker.placeholder")}</span>

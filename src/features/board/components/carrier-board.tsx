@@ -1,43 +1,38 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { LoadCardSkeleton, PostList, PostRowSkeleton, TruckCard, TruckRow } from "@/components/cargo";
+import { BoardPostCard, BoardPostRow, useTruckPost } from "@/components/cargo";
 import { EmptyState, ErrorState, InfiniteLoader } from "@/components/ui";
-import { TruckFavoriteButton } from "@/features/truck/components/truck-favorite-button";
 import useTruckBoard from "@/features/truck/hooks/useTruckBoard";
+import { useScrollMemory } from "@/helpers/hooks/useListScroll";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { toTruckBoardQuery } from "@/helpers/utils/board-filters";
 import { useActiveFilterValues, useBoardFilters } from "@/store/board-filters.store";
-import { boardCards, boardList } from "./cargo-board";
+import { TruckBoardFavoriteButton } from "./board-favorite-button";
+import { AUTO_PAGES, boardCards, boardList, BoardSkeleton } from "./cargo-board";
+import { NewPostsPill } from "./new-posts-pill";
+
+function TruckItem({ truck, layout }: { truck: Truck; layout: "row" | "card" }) {
+  const post = useTruckPost(truck);
+  const trailing = <TruckBoardFavoriteButton truckId={truck.id} />;
+  return layout === "row" ? <BoardPostRow post={post} trailing={trailing} /> : <BoardPostCard post={post} trailing={trailing} />;
+}
 
 // Free trucks other companies posted: what customers browse (mobile: board/carrier-board.tsx),
 // from GET /truck/board. The truck board's own active saved filter and sort drive the query
-export function CarrierBoard() {
+export function CarrierBoard({ onTotal }: { onTotal?: (total: number | undefined) => void }) {
   const { t } = useTranslation();
   const activeFilter = useActiveFilterValues("truck");
   const query = useMemo(() => toTruckBoardQuery(activeFilter), [activeFilter]);
   const { sort } = useBoardFilters("truck");
   const { data, error, isPending, isError, refetch, isRefetching, fetchNextPage, hasNextPage, isFetchingNextPage } = useTruckBoard(query, sort);
-  const columns = [t("web.boardColumns.date"), t("load.route"), t("web.boardColumns.truck"), t("web.boardColumns.company"), t("truck.price")] as const;
   const trucks = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
+  const total = data?.pages[0]?.pagination.total;
+  useEffect(() => onTotal?.(total), [onTotal, total]);
+  useScrollMemory({ key: "board.truck.scrollY", itemPath: "/truck/", exceptPath: "/truck/add-truck", isReady: trucks.length > 0 });
 
-  if (isPending) {
-    return (
-      <>
-        <div className={boardCards} aria-busy>
-          {Array.from({ length: 6 }, (_, i) => (
-            <LoadCardSkeleton key={i} />
-          ))}
-        </div>
-        <PostList columns={[...columns]} hasTrailing className={boardList} aria-busy>
-          {Array.from({ length: 8 }, (_, i) => (
-            <PostRowSkeleton key={i} />
-          ))}
-        </PostList>
-      </>
-    );
-  }
+  if (isPending) return <BoardSkeleton />;
   if (isError && !trucks.length)
     return <ErrorState title={t("truck.boardLoadFailed")} description={getApiErrorMessage(error, t)} onRetry={() => refetch()} isRetrying={isRefetching} />;
   if (!trucks.length) {
@@ -49,17 +44,18 @@ export function CarrierBoard() {
   }
   return (
     <div className="flex flex-col">
+      <NewPostsPill board="truck" filters={query} shownIds={trucks.map(({ id }) => id)} />
       <div className={boardCards}>
         {trucks.map((truck) => (
-          <TruckCard key={truck.id} truck={truck} showCompanyName trailing={<TruckFavoriteButton truckId={truck.id} />} />
+          <TruckItem key={truck.id} truck={truck} layout="card" />
         ))}
       </div>
-      <PostList columns={[...columns]} hasTrailing className={boardList}>
+      <div className={boardList}>
         {trucks.map((truck) => (
-          <TruckRow key={truck.id} truck={truck} showCompanyName trailing={<TruckFavoriteButton truckId={truck.id} />} />
+          <TruckItem key={truck.id} truck={truck} layout="row" />
         ))}
-      </PostList>
-      <InfiniteLoader hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage} />
+      </div>
+      <InfiniteLoader hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage} auto={(data?.pages.length ?? 0) < AUTO_PAGES} />
     </div>
   );
 }
