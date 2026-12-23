@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { MAP_TILES_URL } from "@/connection/const";
 import { useAppTheme } from "@/contexts/app-theme-context";
 import { cn } from "@/helpers/utils/cn";
-import { useSettingsStore } from "@/store/settings.store";
+import { useLocale } from "@/i18next/locale-context";
 
 // What every map on the site shares (RouteMap, PlacesMap, MapPickerDialog): MapLibre with the
 // app's own tiles, following the theme and the language, pins drawn by React, the route line
@@ -42,7 +42,7 @@ interface MapOptions {
 export function useMapBase(containerRef: RefObject<HTMLDivElement | null>, { gestures, center = DEFAULT_MAP_CENTER, zoom = 4 }: MapOptions) {
   const { t } = useTranslation();
   const { isDark } = useAppTheme();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const styleUrl = getMapStyleUrl(isDark, locale);
   const styleUrlRef = useRef(styleUrl);
   const startRef = useRef({ center, zoom });

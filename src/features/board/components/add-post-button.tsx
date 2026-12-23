@@ -1,7 +1,6 @@
 "use client";
 
 import { Package, Plus, Truck } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Menu } from "@/components/ui";
@@ -9,6 +8,7 @@ import { PostingLockedDialog } from "@/features/account/components/verification-
 import { getAccountLock } from "@/helpers/utils/account-status";
 import { useAuthStore } from "@/store/auth.store";
 import { POST_HREFS, PostLink } from "./post-link";
+import { useRouter } from "@/i18next/navigation";
 
 // The page's primary action (mobile: board/add-fab.tsx): carriers post a
 // truck, customers a load, combo companies choose from a menu

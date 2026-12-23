@@ -29,16 +29,16 @@ export function MapSearch({ board, tabs, pickup, delivery, onChange }: MapSearch
             icon={<span aria-hidden className="size-2.5 rounded-full border-[2.5px] border-accent" />}
             value={pickup}
             onChange={(place) => onChange({ pickup: place, delivery })}
-            aria-label={t("web.boardPage.from")}
-            placeholder={t("web.boardPage.from")}
+            aria-label={t("load.pickUpLocation")}
+            placeholder={t("load.pickUpLocation")}
           />
           <LocationSelect
             variant="ghost"
             icon={<span aria-hidden className="size-2.5 rounded-full bg-success" />}
             value={delivery}
             onChange={(place) => onChange({ pickup, delivery: place })}
-            aria-label={t("web.boardPage.to")}
-            placeholder={t("web.boardPage.to")}
+            aria-label={t("load.deliveryLocation")}
+            placeholder={t("load.deliveryLocation")}
           />
         </div>
         <Tooltip content={t("web.boardPage.swap")}>

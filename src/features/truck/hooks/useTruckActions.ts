@@ -2,16 +2,16 @@ import { truckQueryKey } from "@/features/truck/hooks/useAddTruck";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { livePolling, type LiveOptions } from "@/helpers/utils/live-polling";
 import { truckService } from "@/services/truck.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/components/ui";
+import { useRouter } from "@/i18next/navigation";
+import { useLocale } from "@/i18next/locale-context";
 
 // GET /truck/{id}. 404 (gone or not active) and 400 (not a UUID) are final: no retry
 // `live`: keep it fresh while its page is open
 export const useTruckDetails = (id?: string, live?: LiveOptions) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useQuery<TruckDetails, ApiError>({
     queryKey: [...truckQueryKey, "details", id ?? "", locale],
     queryFn: () => truckService.getTruck(id!),

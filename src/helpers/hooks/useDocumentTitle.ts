@@ -10,7 +10,7 @@ const apply = () => {
 };
 
 // The tab title follows the page's translated heading ("Board · CargoRain").
-// Metadata can't do this: the language is only known in the browser.
+// Pages are client components, so their titles can't come from metadata.
 export function useDocumentTitle(title: unknown) {
   useEffect(() => {
     if (typeof title !== "string" || !title) return;

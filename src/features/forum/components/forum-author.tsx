@@ -1,12 +1,12 @@
 "use client";
 
 import { BadgeCheck } from "lucide-react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { Avatar, toneFromText, Tooltip } from "@/components/ui";
 import { useNow } from "@/helpers/hooks/useNow";
 import { formatAge } from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
+import Link from "@/i18next/navigation";
 
 // "5m ago"; empty while prerendering (the clock is read in the browser only)
 export function ForumAge({ iso, className }: { iso: string; className?: string }) {

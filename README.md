@@ -18,7 +18,7 @@ business rules live in `load-board/CLAUDE.md`, which is the source of truth for 
 | Client state     | zustand (+ persist to MMKV / SecureStore)   | zustand (+ persist to localStorage)                |
 | HTTP             | axios with token-refresh interceptor        | same client, unchanged logic                       |
 | Forms/validation | react-hook-form + zod                       | react-hook-form + zod (same schemas)               |
-| i18n             | i18next + react-i18next (en / hy / ru)      | same, same locale files                            |
+| i18n             | i18next + react-i18next (en / hy / ru)      | same locale files; the language is in the URL      |
 | Maps             | @maplibre/maplibre-react-native             | not added yet (maplibre-gl is the natural fit)     |
 | Lint             | eslint-config-expo                          | eslint-config-next                                 |
 
@@ -41,10 +41,11 @@ The home page (`/`) lists every ported route, grouped like the mobile route grou
 
 ```
 src/
-├── app/                      routes — same route groups as load-board/src/app
+├── proxy.ts                  adds the language to a URL without one (/board → /hy/board)
+├── app/globals.css           Tailwind + theme tokens
+├── app/[lang]/               routes (/hy, /ru, /en) — same route groups as load-board/src/app
 │   ├── layout.tsx            root: fonts, theme script, <Providers>
-│   ├── page.tsx              "/"   (mobile: app/index.tsx)
-│   ├── globals.css           Tailwind + theme tokens
+│   ├── page.tsx              "/hy"   (mobile: app/index.tsx)
 │   ├── (public)/ (auth)/     open pages / sign-in flow (GuestGuard)
 │   └── (app)/                signed-in: (tabs) (activity) (company) (freight) (profile) (subscription)
 ├── components/               shared UI (mobile: src/components)
@@ -142,7 +143,7 @@ template, not part of the product.
 | `src/services/*.service.ts`              | `src/services/`                   | as-is (auth, cargo, company, company-change, geo, legal, profile, team, truck) |
 | `src/schema/*.schema.ts`                 | `src/schema/`                     | as-is                                                                   |
 | `src/store/{auth,settings,board-filters,map-pick}.store.ts` | `src/store/`  | storage → localStorage; settings key `auth-storage` → `settings-storage` |
-| `src/i18next/` + `locales/{en,hy,ru}.ts` | `src/i18next/`                    | locales as-is; no `I18nManager`; locale applied after rehydration       |
+| `src/i18next/` + `locales/{en,hy,ru}.ts` | `src/i18next/`                    | locales as-is; no `I18nManager`; locale from the URL, one instance each  |
 | `src/features/{preferences/languages,team/permissions,truck/mock}.ts` | `src/features/…` | as-is                                                 |
 | `src/features/*/{components,hooks}`      | same folders (empty)              | `auth/hook` renamed to `auth/hooks`                                     |
 | `src/helpers/utils/…`                    | `src/helpers/utils/`              | ported: api-error, board-filters, cargo-format, initials, account-status, contact-links, polyline, change-language |

@@ -1,11 +1,11 @@
 import { livePolling, type LiveOptions } from "@/helpers/utils/live-polling";
 import { cargoService } from "@/services/cargo.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { cargoQueryKey } from "./useAddCargo";
+import { useLocale } from "@/i18next/locale-context";
 
 export const cargoDetailsKey = (id: string, locale: string) => [...cargoQueryKey, "details", id, locale] as const;
 
@@ -13,7 +13,7 @@ export const cargoDetailsKey = (id: string, locale: string) => [...cargoQueryKey
 // 404 (gone, or not visible to this account) and 400 (not a GUID) are final — don't retry them
 // `live`: keep it fresh while its page is open
 export const useCargoDetails = (id: string, live?: LiveOptions) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useQuery<CargoDetails, ApiError>({
     queryKey: cargoDetailsKey(id, locale),
     queryFn: () => cargoService.getCargo(id),
@@ -26,7 +26,7 @@ export const useCargoDetails = (id: string, live?: LiveOptions) => {
 // Heart toggle, applied optimistically and rolled back on failure
 export const useToggleFavorite = (id: string) => {
   const queryClient = useQueryClient();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const { toast } = useToast();
   const { t } = useTranslation();
   const key = cargoDetailsKey(id, locale);

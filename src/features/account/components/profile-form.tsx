@@ -31,6 +31,7 @@ import { cn } from "@/helpers/utils/cn";
 import { isBusinessAccount } from "@/features/team/permissions";
 import type { CompanyChangeKey } from "@/schema/company-change.schema";
 import { COMPANY_DESCRIPTION_MAX, createProfileSchema, PAYMENT_DAYS_MAX, stripPhone, type ProfileFormValues } from "@/schema/profile.schema";
+import { FEATURES } from "@/consts/features";
 
 const cardClass = "flex min-w-0 flex-col gap-5 border border-border/60 max-sm:p-4";
 
@@ -102,7 +103,7 @@ export function ProfileForm({ profile }: { profile: User }) {
   const isLocked = isPendingApproval || !isBusinessAccount(profile.account?.role);
 
   // Payment terms are what carriers check before taking a load: asked of companies that post loads
-  const postsLoads = profile.companyType !== "carrier";
+  const postsLoads = FEATURES.companyPaymentTerms && profile.companyType !== "carrier";
 
   const [initial] = useState(() => toFormState(profile));
   // What the server has: a field left as saved always passes, a saved city, street or phone can't be emptied

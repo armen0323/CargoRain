@@ -10,11 +10,22 @@ export const getCargoLocations = (cargo: Cargo) => ({
 // Platform loads come with `company.id: null`; they open the same company page under this id
 export const PLATFORM_COMPANY_ID = "platform";
 
+// The lists that link straight to a company: `?from=` on its page, so Back returns to that list
+export const COMPANY_BACK_LISTS = {
+  board: { href: "/board", label: "tabs.board" },
+  carriers: { href: "/board?view=carrier", label: "tabs.board" },
+  favorites: { href: "/favorites", label: "tabs.favorites" },
+  "favorite-trucks": { href: "/favorites?view=trucks", label: "tabs.favorites" },
+} as const;
+export type CompanyBackList = keyof typeof COMPANY_BACK_LISTS;
+export const isCompanyBackList = (value: string | null): value is CompanyBackList => value != null && Object.hasOwn(COMPANY_BACK_LISTS, value);
+
 // The load tells the company page where to read the company's contacts from.
+// `from`: the list the link is in; without it Back goes to the load itself.
 // Web: a URL string (mobile returned an expo-router `{ pathname, params }` object)
-export const getCompanyHref = (company: CargoCompany, cargoId: string) => {
+export const getCompanyHref = (company: CargoCompany, cargoId: string, from?: CompanyBackList) => {
   const id = company.id ?? PLATFORM_COMPANY_ID;
-  const query = new URLSearchParams({ name: company.companyName, cargoId });
+  const query = new URLSearchParams({ name: company.companyName, cargoId, ...(from && { from }) });
   return `/company/${encodeURIComponent(id)}?${query}`;
 };
 
@@ -32,8 +43,7 @@ export const getDistanceKm = (a?: CargoLocation, b?: CargoLocation) => {
 // `now` comes from useNow() on the web so prerendering never reads the clock
 export const formatAge = (iso: string, t: TFunction, now: number = Date.now()) => {
   const seconds = Math.max(0, (now - new Date(iso).getTime()) / 1000);
-  if (seconds < 60) return `${Math.floor(seconds)}${t("common.s")}`;
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}${t("common.m")}`;
+  if (seconds < 3600) return `${Math.max(1, Math.floor(seconds / 60))}${t("common.m")}`;
   if (seconds < 86400) return `${Math.floor(seconds / 3600)}${t("common.h")}`;
   return `${Math.floor(seconds / 86400)}${t("common.d")}`;
 };

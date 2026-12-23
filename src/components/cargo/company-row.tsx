@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { Avatar, Skeleton } from "@/components/ui";
 import { cn } from "@/helpers/utils/cn";
+import Link from "@/i18next/navigation";
 
 interface CompanyRowProps {
   name: string;

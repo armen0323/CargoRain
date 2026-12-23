@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUpRight, Bell, ChartColumn, HandCoins, Plus, Settings, Users, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar, BarChart, Button, ButtonLink, Card, CountBadge, IconBadge, Skeleton, toneFromText, type ChartBar, type IconTone } from "@/components/ui";
@@ -14,6 +13,7 @@ import { canManageTeam, isDispatcher } from "@/features/team/permissions";
 import { isAccountApproved } from "@/helpers/utils/account-status";
 import { cn } from "@/helpers/utils/cn";
 import { useAuthStore } from "@/store/auth.store";
+import Link from "@/i18next/navigation";
 
 const CHART_DAYS = 14;
 const MAX_FACES = 4;

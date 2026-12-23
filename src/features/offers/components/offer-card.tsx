@@ -1,7 +1,6 @@
 "use client";
 
 import { Pencil, Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { boardPostShell, PostedAge } from "@/components/cargo";
@@ -10,6 +9,7 @@ import { useAnswerOffer, useDeleteOffer } from "@/features/offers/hooks/useOffer
 import { getCompanyHref } from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
 import { OfferDetails, OfferLoadRow, OfferStatusChip } from "./offer-parts";
+import Link from "@/i18next/navigation";
 
 // Tells the list while a confirmation is open, so it holds still; also when the card goes away
 const useReportOpen = (isOpen: boolean, onChange?: (isOpen: boolean) => void) => {

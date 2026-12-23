@@ -8,8 +8,8 @@ import { Button, Dialog, DialogFooter, IconBadge, Spinner } from "@/components/u
 import { geoPlaceToLocation } from "@/helpers/hooks/useSearchAddress";
 import { getGeoErrorMessage } from "@/helpers/utils/api-error";
 import { geoService } from "@/services/geo.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { DEFAULT_MAP_CENTER, MapMarker, RoutePin, useMapBase } from "./map-base";
+import { useLocale } from "@/i18next/locale-context";
 
 interface MapPickerDialogProps {
   isOpen: boolean;
@@ -39,7 +39,7 @@ export function MapPickerDialog({ isOpen, onOpenChange, initial, onPick }: MapPi
 
 function Picker({ initial, onCancel, onPick }: { initial?: PlaceLocation; onCancel: () => void; onPick: (place: PlaceLocation) => void }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const { base, hasFailed } = useMapBase(containerRef, {
     gestures: "free",

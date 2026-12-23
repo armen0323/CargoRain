@@ -29,7 +29,7 @@ interface PostCompanyCardProps {
 }
 
 // Who posted the load or truck: the company and the way to its profile, the person to talk to and their
-// phones and emails. In a tall column the contacts share the height that is left
+// phones and emails. As tall as its content; only the reviews stretch it to the height that is left
 export function PostCompanyCard({ post, hasReviews, className }: PostCompanyCardProps) {
   const { t } = useTranslation();
   const { company, postedBy, rating } = post;
@@ -63,7 +63,7 @@ export function PostCompanyCard({ post, hasReviews, className }: PostCompanyCard
   const isUnrated = showsReviews && !rating?.count;
 
   return (
-    <Card padding="lg" className={cn("flex min-w-0 flex-col gap-3 border border-border/60 pb-2 tall:gap-4", className)}>
+    <Card padding="lg" className={cn("flex min-w-0 flex-col gap-3 border border-border/60 pb-2 tall:gap-4", showsReviews ? "flex-auto" : "md:max-xl:self-start", className)}>
       <div className="flex items-center gap-3">
         <Avatar name={company.companyName} size="card" shape="square" tone={toneFromText(company.companyName)} />
         <div className="flex min-w-0 flex-1 flex-col">
@@ -93,17 +93,17 @@ export function PostCompanyCard({ post, hasReviews, className }: PostCompanyCard
         </div>
       )}
       {contacts.length > 0 && (
-        <ul className={cn("flex flex-col", !showsReviews && "flex-1")}>
+        <ul className="flex flex-col">
           {contacts.map(({ channel, icon, tone, label, value, url }) => (
-            <li key={url} className="flex flex-1 flex-col border-t border-border/60">
+            <li key={url} className="flex flex-col border-t border-border/60">
               <a
                 href={url}
                 onClick={() => trackContactTap(post.type, post.id, channel)}
-                className="-mx-2 my-1 flex flex-1 items-center gap-3 rounded-2xl px-2 py-1.5 xl:my-0.5 xl:py-1 transition-colors duration-(--duration-fast) outline-none hover:bg-default-soft focus-visible:ring-2 focus-visible:ring-focus"
+                className="-mx-2 my-1 flex items-center gap-3 rounded-2xl px-2 py-1.5 xl:my-0.5 xl:py-1 transition-colors duration-(--duration-fast) outline-none hover:bg-default-soft focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <IconBadge icon={icon} tone={tone} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-xs text-muted xl:sr-only tall:not-sr-only">{label}</span>
+                  <span className={cn("text-xs text-muted", contacts.length > 2 && "xl:sr-only tall:not-sr-only")}>{label}</span>
                   <span className={cn("font-medium wrap-anywhere text-foreground tabular-nums", value.length > 18 ? "text-sm" : "text-base")}>
                     {channel === "email" ? <BreakableEmail email={value} /> : value}
                   </span>

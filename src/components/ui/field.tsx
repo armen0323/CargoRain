@@ -15,13 +15,14 @@ export const fieldVariants = tv({
     "aria-invalid:ring-2 aria-invalid:ring-danger",
   ],
   variants: {
-    // ghost: no fill or shadow, for fields grouped inside one surface (Board toolbar)
+    // ghost: no fill or shadow, for fields grouped inside one surface (Board toolbar). They
+    // touch its edges, so the ring is drawn inside and the corners follow the surface's own
     // soft: the page's ground in a hairline, for fields inside a white card (Account info)
     variant: {
       primary: "",
       soft: "border border-border bg-background shadow-none hover:bg-background-secondary",
       secondary: "bg-default shadow-none",
-      ghost: "min-h-10 border-transparent bg-transparent shadow-none hover:bg-default-soft",
+      ghost: "min-h-10 rounded-3xl! ring-inset border-transparent bg-transparent shadow-none hover:bg-default-soft",
     },
   },
   defaultVariants: { variant: "primary" },

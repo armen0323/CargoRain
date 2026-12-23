@@ -73,7 +73,7 @@ export function Slider<T extends number | [number, number]>({ label, min, max, s
         <span id={id} className="text-base font-medium text-foreground">
           {label}
         </span>
-        <output className="text-sm text-muted tabular-nums">{output}</output>
+        <output className="shrink-0 text-sm whitespace-nowrap text-muted tabular-nums">{output}</output>
       </div>
       <div className="relative h-6" style={{ "--lo": `${isRange ? pct(low) : 0}%`, "--hi": `${pct(high)}%` } as CSSProperties}>
         <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-default">

@@ -27,7 +27,7 @@ export function RouteSearch({ board, layout = "inline", onSearched }: { board: B
       document.getElementById(pickupId)?.focus();
       return;
     }
-    // Keeps what the active filter narrows besides the route (quick chips, day)
+    // Keeps what the active filter narrows besides the route (filter sheet, day)
     saveFilter(board, { ...defaultFilterValues(), ...activeValues, pickup, delivery });
     setPickup(undefined);
     setDelivery(undefined);

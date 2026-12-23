@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isAccountApproved } from "@/helpers/utils/account-status";
@@ -9,6 +8,7 @@ import { formatPlaceName, getCargoAgeDate, getCargoLocations, getCompanyHref, pa
 import { useAuthStore } from "@/store/auth.store";
 import { CompanyLink, PostCardBody, usePostFacts } from "./cargo-facts";
 import { CompanyLockedNotice } from "./company-locked-notice";
+import Link from "@/i18next/navigation";
 
 interface LoadCardProps {
   cargo: Cargo;

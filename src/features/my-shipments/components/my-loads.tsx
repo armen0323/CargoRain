@@ -13,6 +13,7 @@ import { PostLink } from "@/features/board/components/post-link";
 import { LoadActions } from "./load-actions";
 import { PostLinks, useLoadLinks } from "./post-links";
 import { LIVE_LISTING_MS } from "@/helpers/utils/live-polling";
+import { FEATURES } from "@/consts/features";
 
 // The list reloads by itself while it is open (mobile: every 30 s)
 const LIVE = { every: LIVE_LISTING_MS };
@@ -74,7 +75,7 @@ export function MyLoads({ status, onShowAll }: { status?: CargoStatus; onShowAll
   }
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-foreground">{t("web.boardPage.loadsCount", { count: total ?? cargos.length })}</h2>
+      {FEATURES.boardCounts && <h2 className="text-lg font-semibold text-foreground">{t("web.boardPage.loadsCount", { count: total ?? cargos.length })}</h2>}
       <div className={boardCards}>
         {cargos.map((cargo) => (
           <MyLoadItem key={cargo.id} cargo={cargo} layout="card" />

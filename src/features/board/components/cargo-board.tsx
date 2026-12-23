@@ -11,6 +11,7 @@ import { toBoardQuery } from "@/helpers/utils/board-filters";
 import { useActiveFilterValues, useBoardFilters } from "@/store/board-filters.store";
 import { LoadFavoriteButton } from "./board-favorite-button";
 import { NewPostsPill } from "./new-posts-pill";
+import { FEATURES } from "@/consts/features";
 
 // Pages loaded on scroll; after them only "Load more" adds more
 export const AUTO_PAGES = 3;
@@ -40,10 +41,13 @@ export function BoardSkeleton() {
 }
 
 function LoadItem({ cargo, layout }: { cargo: Cargo; layout: "row" | "card" }) {
-  const post = useLoadPost(cargo);
-  const trailing = <LoadFavoriteButton cargoId={cargo.id} />;
+  const post = useLoadPost(cargo, "board");
+  const trailing = FEATURES.boardFavorites && <LoadFavoriteButton cargoId={cargo.id} />;
   return layout === "row" ? <BoardPostRow post={post} trailing={trailing} /> : <BoardPostCard post={post} trailing={trailing} />;
 }
+
+// Opened from the list: a load, or its company
+const ITEM_PATHS = ["/freight/", "/company/"];
 
 // The load board: what carriers browse to find freight (mobile: board/cargo-board.tsx).
 // The active saved filter and the sort drive the query; the server sorts.
@@ -57,7 +61,7 @@ export function CargoBoard({ onTotal }: { onTotal?: (total: number | undefined) 
   const cargos = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
   const total = data?.pages[0]?.pagination.total;
   useEffect(() => onTotal?.(total), [onTotal, total]);
-  useScrollMemory({ key: "board.cargo.scrollY", itemPath: "/freight/", exceptPath: "/freight/add-freight", isReady: cargos.length > 0 });
+  useScrollMemory({ key: "board.cargo.scrollY", itemPath: ITEM_PATHS, exceptPath: "/freight/add-freight", isReady: cargos.length > 0 });
 
   if (isPending) return <BoardSkeleton />;
   if (isError && !cargos.length) {
@@ -70,7 +74,7 @@ export function CargoBoard({ onTotal }: { onTotal?: (total: number | undefined) 
   }
   return (
     <div className="flex flex-col">
-      <NewPostsPill board="cargo" filters={query} shownIds={cargos.map(({ id }) => id)} />
+      {FEATURES.newPostsPill && <NewPostsPill board="cargo" filters={query} shownIds={cargos.map(({ id }) => id)} />}
       <div className={boardCards}>
         {cargos.map((cargo) => (
           <LoadItem key={cargo.id} cargo={cargo} layout="card" />

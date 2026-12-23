@@ -14,7 +14,7 @@ interface FilterChipProps {
 }
 
 // A saved Board filter (load-board board/saved-filters-bar.tsx). The active
-// chip has the same ink fill as a selected quick chip and shows edit / remove buttons.
+// chip has the same ink fill as a selected `Chip size="filter"` and shows edit / remove buttons.
 export function FilterChip({ label, isActive, onSelect, onEdit, onRemove, editLabel = "Edit", removeLabel = "Remove" }: FilterChipProps) {
   const hasActions = isActive && (onEdit || onRemove);
   return (

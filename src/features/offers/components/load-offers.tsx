@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronRight, HandCoins } from "lucide-react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ButtonLink, IconBadge } from "@/components/ui";
 import { useOffers, useSentOffer } from "@/features/offers/hooks/useOffers";
 import { LIVE_LISTING_MS } from "@/helpers/utils/live-polling";
 import { SentOfferCard } from "./offer-card";
+import Link from "@/i18next/navigation";
 
 const LIVE = { every: LIVE_LISTING_MS };
 

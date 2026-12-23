@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Checkbox, FieldError } from "@/components/ui";
@@ -8,6 +7,7 @@ import type { SignupInput } from "@/schema/auth.schema";
 import { authLinkClass } from "../auth-page";
 import { PasswordField } from "../password-field";
 import { PasswordRules } from "../password-rules";
+import Link from "@/i18next/navigation";
 
 // Step 3: password, its rules, terms consent (mobile: signup/account-step.tsx)
 export function AccountStep() {

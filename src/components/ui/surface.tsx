@@ -13,7 +13,7 @@ export const surfaceVariants = tv({
       secondary: "bg-surface-secondary text-surface-secondary-foreground",
       tertiary: "bg-surface-tertiary text-surface-tertiary-foreground",
       transparent: "bg-transparent shadow-none",
-      // A tinted card for a caution beside the content (forum safety tip)
+      // A tinted card for a caution beside the content (safety tip on a load)
       warning: `${ICON_TONES.orange} shadow-none!`,
       // A company's rating inside its card
       rating: `${ICON_TONES.amber} text-foreground shadow-none`,

@@ -3,14 +3,15 @@
 import { Check, Languages } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button, Menu } from "@/components/ui";
-import { useSettingsStore } from "@/store/settings.store";
+import { useSetLocale } from "@/i18next/navigation";
 import { LANGUAGES } from "../languages";
+import { useLocale } from "@/i18next/locale-context";
 
 // Compact language switch for screens without the Account page (auth, welcome)
 export function LanguageMenu() {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
-  const setLocale = useSettingsStore((s) => s.setLocale);
+  const locale = useLocale();
+  const setLocale = useSetLocale();
   const current = LANGUAGES.find((l) => l.code === locale) ?? LANGUAGES[1];
 
   return (

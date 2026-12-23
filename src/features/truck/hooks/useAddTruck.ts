@@ -1,9 +1,9 @@
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { truckService } from "@/services/truck.service";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "@/i18next/navigation";
 
 export const truckQueryKey = ["truck"] as const;
 

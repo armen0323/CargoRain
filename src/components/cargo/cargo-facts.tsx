@@ -1,14 +1,14 @@
 "use client";
 
 import { CalendarDays, Clock, LocateFixed, MapPin, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Avatar } from "@/components/ui/avatar";
 import { useNow } from "@/helpers/hooks/useNow";
 import { formatAge, formatNumber, formatPrice, formatShortDate, getTruckTypeLabel } from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
-import { useSettingsStore } from "@/store/settings.store";
+import Link from "@/i18next/navigation";
+import { useLocale } from "@/i18next/locale-context";
 
 // Building blocks shared by LoadCard and TruckCard. A card always shows
 // origin, destination, date, weight, volume, truck type, distance and price.
@@ -36,7 +36,7 @@ export function CargoTags({ truckType, shipmentType, children }: { truckType: st
 // `short`: "Neg." instead of "Negotiable", for the board cards' price corner
 export function Price({ price, short, className }: { price?: number | null; short?: boolean; className?: string }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   if (price == null) {
     return <span className={cn("text-sm font-semibold whitespace-nowrap text-muted", className)}>{t(short ? "load.negotiableShort" : "load.negotiable")}</span>;
   }
@@ -73,7 +73,7 @@ interface PostCardBodyProps {
 }
 
 export function PostCardBody({ ageIso, date, dateLabel, from, to, fromIcon: FromIcon = LocateFixed, toIcon: ToIcon = MapPin, price, facts, meta, trailing }: PostCardBodyProps) {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return (
     <div className="grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 gap-y-5">
       <CardRail icon={Clock}>
@@ -116,7 +116,7 @@ export function PostCardBody({ ageIso, date, dateLabel, from, to, fromIcon: From
 // The facts every post shows: volume, weight, truck type, then road km when known
 export function usePostFacts({ volume, weight, truckType, distanceKm }: { volume: number; weight: number; truckType: string; distanceKm?: number | null }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return [
     <>
       {formatNumber(volume, locale)}
@@ -141,7 +141,7 @@ export function CompanyLink({ name, href }: { name: string; href: string }) {
 // Origin → destination timeline: hollow dot, dashed rail with the distance, filled pin
 export function RouteTimeline({ from, to, distanceKm }: { from: ReactNode; to: ReactNode; distanceKm?: number | null }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return (
     <div className="grid min-w-0 grid-cols-[14px_1fr] gap-x-3">
       <span className="mt-1.5 size-3.5 rounded-full border-[3px] border-accent bg-surface" aria-hidden />
@@ -173,7 +173,7 @@ export function SpecGrid({ items }: { items: { label: ReactNode; value: ReactNod
 // Standard facts for a load / truck: [date, weight, volume]
 export function useCapacitySpecs({ dateLabel, date, weight, volume }: { dateLabel: string; date: string; weight: number; volume: number }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return [
     { label: dateLabel, value: formatShortDate(date, locale) },
     { label: t("load.weight"), value: `${formatNumber(weight, locale)} ${t("common.kg")}` },

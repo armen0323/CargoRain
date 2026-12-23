@@ -1,7 +1,6 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RoutePill } from "@/components/cargo";
@@ -11,6 +10,7 @@ import { formatAge } from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
 import { getNotificationKind, KIND_LOOKS, parseRoute } from "../notification-kind";
 import { getNotificationActions, getNotificationHref } from "../notification-target";
+import Link from "@/i18next/navigation";
 
 interface NotificationItemProps {
   notification: AppNotification;

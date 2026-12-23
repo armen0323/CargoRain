@@ -1,8 +1,8 @@
 import { cargoQueryKey } from "@/features/freight/hooks/useAddCargo";
 import { isFirstPageOnly, livePolling, type LiveOptions } from "@/helpers/utils/live-polling";
 import { cargoService } from "@/services/cargo.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 10;
 
@@ -12,7 +12,7 @@ export const myCargosQueryKey = (status: CargoStatus | undefined, locale: string
 
 // Not for carriers: they post trucks, and the API answers them 403
 const useMyCargos = (status?: CargoStatus, live?: LiveOptions) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useInfiniteQuery<PaginatedResponse<MyCargo>, ApiError>({
     queryKey: myCargosQueryKey(status, locale),
     queryFn: ({ pageParam }) =>

@@ -1,7 +1,7 @@
 import { useLoadAllPages } from "@/features/favorites/hooks/useLoadAllPages";
 import { companyService } from "@/services/company.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 10;
 // The lists of posts are loaded whole: they are filtered and counted in the browser
@@ -13,7 +13,7 @@ export const companyProfileKey = (id: string) => ["company", "profile", id] as c
 // GET /company/{id}. Place names come in the request language, so the locale is
 // in the key. 404 (gone) and 400 (not a company id) are final: no retry
 export const useCompanyProfile = (id?: string) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useQuery<CompanyProfile, ApiError>({
     queryKey: [...companyProfileKey(id ?? ""), locale],
     queryFn: () => companyService.getProfile(id!),
@@ -24,7 +24,7 @@ export const useCompanyProfile = (id?: string) => {
 
 // GET /company/{id}/active-loads: the profile's "Show all"
 export const useCompanyActiveLoads = (id?: string) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const query = useInfiniteQuery<PaginatedResponse<Cargo>, ApiError>({
     queryKey: [...companyProfileKey(id ?? ""), "active-loads", locale],
     queryFn: ({ pageParam }) =>
@@ -42,7 +42,7 @@ export const useCompanyActiveLoads = (id?: string) => {
 
 // GET /company/{id}/active-trucks: the profile's "Show all" for trucks
 export const useCompanyActiveTrucks = (id?: string) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const query = useInfiniteQuery<PaginatedResponse<Truck>, ApiError>({
     queryKey: [...companyProfileKey(id ?? ""), "active-trucks", locale],
     queryFn: ({ pageParam }) => companyService.getActiveTrucks(id!, { page: pageParam as number, limit: POSTS_PAGE_SIZE }),

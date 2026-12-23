@@ -1,9 +1,9 @@
 import { cargoQueryKey } from "@/features/freight/hooks/useAddCargo";
 import { cargoService } from "@/services/cargo.service";
 import { useAuthStore } from "@/store/auth.store";
-import { useSettingsStore } from "@/store/settings.store";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLoadAllPages } from "./useLoadAllPages";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 50;
 
@@ -23,8 +23,8 @@ export const useOwnListId = () =>
   });
 
 // The whole list: see useLoadAllPages
-const useFavoriteCargos = () => {
-  const locale = useSettingsStore((s) => s.locale);
+const useFavoriteCargos = (enabled = true) => {
+  const locale = useLocale();
   const addedBy = useOwnListId();
   const query = useInfiniteQuery<PaginatedResponse<FavoriteCargo>, ApiError>({
     queryKey: [...favoriteCargosQueryKey(locale), addedBy ?? "all"],
@@ -34,6 +34,7 @@ const useFavoriteCargos = () => {
         limit: PAGE_SIZE,
         addedBy,
       }),
+    enabled,
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) => (pagination.page < pagination.totalPages ? pagination.page + 1 : undefined),
   });

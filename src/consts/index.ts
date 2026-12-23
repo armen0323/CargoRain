@@ -107,7 +107,7 @@ export const truckTypeGroups: TruckTypeGroup[] = [
 // The same types as one flat list (the board filter, and naming a type)
 export const truckTypes: SelectOption[] = truckTypeGroups.flatMap((group) => group.types);
 
-// Each truck type's colour on the Board (filter chip dot, the row's truck badge), so a
+// Each truck type's colour on the Board (the row's truck badge), so a
 // list can be read by colour. Values are UI kit tones; unknown types fall back to blue
 export const TRUCK_TYPE_TONES: Record<string, IconTone> = {
   Refrigerated: "blue",
@@ -129,8 +129,6 @@ export const TRUCK_TYPE_TONES: Record<string, IconTone> = {
   Timber: "green",
   Crane: "teal",
 };
-// The truck types offered as quick chips on the Board; the rest are in Filters
-export const BOARD_QUICK_TRUCK_TYPES = ["Refrigerated", "Box Truck", "Van", "Dump", "Isoterm"];
 
 // API values for a cargo's shipment type (POST /cargo → shipmentType); labels are i18n keys
 export const SHIPMENT_TYPES = ["FTL", "LTL"] as const;

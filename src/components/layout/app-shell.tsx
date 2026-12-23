@@ -18,8 +18,6 @@ import {
   Truck,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useDocumentTitle } from "@/helpers/hooks/useDocumentTitle";
@@ -30,6 +28,9 @@ import { cn } from "@/helpers/utils/cn";
 import { useAuthStore } from "@/store/auth.store";
 import { Logo } from "./logo";
 import { ThemeSwitcher } from "./theme-switcher";
+import Link, { usePathname } from "@/i18next/navigation";
+import useShipmentsTitleKey from "@/features/my-shipments/hooks/useShipmentsTitleKey";
+import { getAccountLock } from "@/helpers/utils/account-status";
 
 interface NavItem {
   href: string;
@@ -42,6 +43,7 @@ interface NavItem {
 const useTabs = (): NavItem[] => {
   const companyType = useAuthStore((s) => s.user?.companyType);
   const isCarrier = companyType === "carrier";
+  const shipmentsTitleKey = useShipmentsTitleKey();
   return [
     {
       href: "/board",
@@ -50,7 +52,7 @@ const useTabs = (): NavItem[] => {
     },
     {
       href: "/my-shipments",
-      labelKey: isCarrier ? "tabs.myTrucks" : "tabs.myShipments",
+      labelKey: shipmentsTitleKey,
       icon: isCarrier ? Truck : Package,
     },
     { href: "/account", labelKey: "tabs.account", icon: CircleUser },
@@ -59,7 +61,7 @@ const useTabs = (): NavItem[] => {
 };
 
 // Desktop: no "More" page. Everything it lists sits in the sidebar, in the same
-// two groups, so each screen has exactly one entry; Account moves to the
+// groups, so each screen has exactly one entry; Account moves to the
 // footer next to the theme switcher. On mobile the tab bar keeps More.
 const SIDEBAR_GROUPS: { titleKey: string; items: NavItem[] }[] = [
   {
@@ -68,9 +70,9 @@ const SIDEBAR_GROUPS: { titleKey: string; items: NavItem[] }[] = [
       { href: "/favorites", labelKey: "tabs.favorites", icon: Heart },
       { href: "/map", labelKey: "tabs.map", icon: Map },
       { href: "/notifications", labelKey: "tabs.notifications", icon: Bell },
-      { href: "/forum", labelKey: "forum.title", icon: MessagesSquare },
     ],
   },
+  { titleKey: "tabs.moreGroups.community", items: [{ href: "/forum", labelKey: "forum.title", icon: MessagesSquare }] },
   {
     titleKey: "tabs.moreGroups.companies",
     items: [
@@ -80,6 +82,8 @@ const SIDEBAR_GROUPS: { titleKey: string; items: NavItem[] }[] = [
     ],
   },
 ];
+// Open up once our team verifies the company
+const LOCKED_UNTIL_VERIFIED = ["/forum", "/search-company"];
 const SIDEBAR_TABS = ["/board", "/my-shipments"];
 // After the two tabs; on phones they are in My Shipments' header and in Account
 const SIDEBAR_WORK: NavItem[] = [
@@ -95,6 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const tabs = useTabs();
   const user = useAuthStore((s) => s.user);
+  const isLocked = !!getAccountLock(user);
   const unreadCount = useUnreadNotificationsCount();
   const unreadLabel = unreadCount ? t("notifications.unreadCount", { count: unreadCount }) : undefined;
 
@@ -119,6 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   item={item}
                   label={t(item.labelKey)}
                   active={isActive(pathname, item.href)}
+                  isDisabled={isLocked && LOCKED_UNTIL_VERIFIED.includes(item.href)}
                   badge={item.href === "/notifications" && <CountBadge count={unreadCount} label={unreadLabel} tone="accent" className="ml-auto" />}
                 />
               ))}
@@ -182,7 +188,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 }
 
-function SidebarLink({ item, label, active, badge }: { item: NavItem; label: string; active: boolean; badge?: ReactNode }) {
+function SidebarLink({ item, label, active, isDisabled, badge }: { item: NavItem; label: string; active: boolean; isDisabled?: boolean; badge?: ReactNode }) {
+  if (isDisabled) {
+    return (
+      <span aria-disabled className="flex h-10 cursor-not-allowed items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted opacity-(--opacity-disabled)">
+        <item.icon size={18} aria-hidden />
+        <span className="truncate">{label}</span>
+      </span>
+    );
+  }
   return (
     <Link
       href={item.href}

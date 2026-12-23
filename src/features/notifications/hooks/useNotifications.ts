@@ -1,10 +1,10 @@
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { notificationService } from "@/services/notification.service";
 import { useAuthStore } from "@/store/auth.store";
-import { useSettingsStore } from "@/store/settings.store";
 import { type InfiniteData, type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/components/ui";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 20;
 
@@ -20,7 +20,7 @@ export type NotificationFilter = "all" | "unread";
 
 // GET /notification/all, newest first. Titles come in the request language
 export const useNotifications = (filter: NotificationFilter = "all") => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useInfiniteQuery<PaginatedResponse<AppNotification>, ApiError>({
     queryKey: [...notificationsQueryKey, filter, locale],
     queryFn: ({ pageParam }) => notificationService.getAll({ page: pageParam as number, limit: PAGE_SIZE, ...(filter === "unread" && { unread: true }) }),
@@ -31,7 +31,7 @@ export const useNotifications = (filter: NotificationFilter = "all") => {
 
 // GET /notification/{id}: a push tap opens it by id
 export const useNotification = (id: string) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useQuery<AppNotification, ApiError>({ queryKey: ["notification", id, locale], queryFn: () => notificationService.getOne(id), enabled: !!id, retry: false });
 };
 

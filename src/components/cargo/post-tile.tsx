@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight, Box, CalendarDays, Compass, Flag, MapPin, ScanBox, Truck as TruckIcon, Weight, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ButtonLink } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -14,9 +13,9 @@ import { cn } from "@/helpers/utils/cn";
 import { daysFrom } from "@/helpers/utils/days";
 import { PostedAge } from "./cargo-facts";
 import { TruckDrawing } from "./truck-drawing";
+import Link from "@/i18next/navigation";
 
-// One post of a company on its profile: the day, the price, the route down the left and a drawing of
-// the truck. In a wide tile on a tall desktop the facts become small blocks
+// One post of a company on its profile: the day, the price, and the route. In a wide tile on a tall desktop the facts become small blocks
 
 type PostKind = "load" | "truck";
 
@@ -35,11 +34,9 @@ interface PostTileProps {
   volume: number;
   price?: number;
   ageIso: string;
-  // Few posts share the whole column: from xl the drawing goes under the route, at full width
-  isStacked?: boolean;
 }
 
-// "Free today" / "Loads on 24 Dec"; green for the two nearest days
+// The pick-up day, or the day a truck is free; green for the two nearest days
 function DayPill({ kind, date }: { kind: PostKind; date: string }) {
   const { t, i18n } = useTranslation();
   const now = useNow();
@@ -49,14 +46,11 @@ function DayPill({ kind, date }: { kind: PostKind; date: string }) {
   const month = t("web.datePicker.monthsShort").split(",")[d.getMonth()];
   // Inside a sentence only English keeps the capital
   const day = `${d.getDate()}\u00a0${i18n.language === "en" ? month : month.toLowerCase()}`;
-  const isLoad = kind === "load";
   const isNear = days === 0 || days === 1;
-  let label = t(isLoad ? "web.companyPage.loadsOn" : "web.companyPage.freeFrom", { day });
-  if (days === 0) label = t(isLoad ? "web.loadPage.loadsToday" : "web.truckPage.freeToday");
-  if (days === 1) label = t(isLoad ? "web.loadPage.loadsTomorrow" : "web.truckPage.freeTomorrow");
   return (
     <TonePill tone={isNear ? "green" : "blue"} icon={CalendarDays} className="@max-[22rem]:[&>svg]:hidden">
-      {label}
+      <span className="sr-only">{t(kind === "load" ? "web.boardPage.pickUpDay" : "truck.availableFrom")}: </span>
+      {day}
     </TonePill>
   );
 }
@@ -83,7 +77,7 @@ function MiniFact({ icon, tone, label, value }: { icon: LucideIcon; tone: IconTo
   );
 }
 
-export function PostTile({ kind, href, date, from, to, moreStops = [], distanceKm, truckType, weight, volume, price, ageIso, isStacked }: PostTileProps) {
+export function PostTile({ kind, href, date, from, to, moreStops = [], distanceKm, truckType, weight, volume, price, ageIso }: PostTileProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const weightLabel = `${formatNumber(weight, locale)} ${t("common.kg")}`;
@@ -107,42 +101,33 @@ export function PostTile({ kind, href, date, from, to, moreStops = [], distanceK
           </span>
         </div>
 
-        <div className={cn("flex items-center justify-between gap-3", isStacked && "xl:flex-1 xl:flex-col xl:items-stretch xl:justify-evenly")}>
-          {/* The drawing gives way first, then the names are cut */}
-          <div className={cn("flex max-w-[calc(100%-5.75rem)] @max-[22rem]:max-w-[calc(100%-4.75rem)] shrink-0 flex-col", isStacked && "xl:max-w-full")}>
-            <div className="flex items-center gap-3">
-              <RouteMark icon={MapPin} className="bg-accent text-accent-foreground" />
-              <Link
-                href={href}
-                title={from}
-                className={cn(
-                  name(from),
-                  "outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-focus",
-                )}
-              >
-                {from}
-              </Link>
-            </div>
-            {/* Under the middle of the 32px mark */}
-            <div className="ml-3.75 flex h-5 items-center border-l-2 border-dashed border-accent pl-6.75 text-xs text-muted tabular-nums tall:@min-[29.5rem]:h-7 tall:@min-[29.5rem]:text-sm">
-              {distanceKm != null && `${formatNumber(Math.round(distanceKm), locale)} ${t("common.km")}`}
-            </div>
-            <div className="flex items-center gap-3">
-              <RouteMark icon={to ? Flag : Compass} className="bg-foreground text-background" />
-              <span title={to} className={to ? name(to) : "text-sm font-bold text-foreground tall:@min-[29.5rem]:text-lg"}>
-                {to ?? t("truck.anyDirection")}
-              </span>
-              {moreStops.length > 0 && (
-                <Tooltip className="relative z-10 shrink-0" content={moreStops.join(" · ")}>
-                  <Chip size="sm" variant="soft" tabIndex={0}>
-                    +{moreStops.length}
-                  </Chip>
-                </Tooltip>
-              )}
-            </div>
+        <div className="flex min-w-0 flex-col">
+          <div className="flex items-center gap-3">
+            <RouteMark icon={MapPin} className="bg-accent text-accent-foreground" />
+            <Link
+              href={href}
+              title={from}
+              className={cn(name(from), "outline-none after:absolute after:inset-0 after:rounded-3xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-focus")}
+            >
+              {from}
+            </Link>
           </div>
-          <div className={cn("w-37.5 min-w-16", isStacked ? "xl:w-full xl:max-w-100 xl:self-center" : "tall:@min-[29.5rem]:w-52.5")}>
-            <TruckDrawing type={truckType} />
+          {/* Under the middle of the 32px mark */}
+          <div className="ml-3.75 flex h-5 items-center border-l-2 border-dashed border-accent pl-6.75 text-xs text-muted tabular-nums tall:@min-[29.5rem]:h-7 tall:@min-[29.5rem]:text-sm">
+            {distanceKm != null && `${formatNumber(Math.round(distanceKm), locale)} ${t("common.km")}`}
+          </div>
+          <div className="flex items-center gap-3">
+            <RouteMark icon={to ? Flag : Compass} className="bg-foreground text-background" />
+            <span title={to} className={to ? name(to) : "text-sm font-bold text-foreground tall:@min-[29.5rem]:text-lg"}>
+              {to ?? t("truck.anyDirection")}
+            </span>
+            {moreStops.length > 0 && (
+              <Tooltip className="relative z-10 shrink-0" content={moreStops.join(" · ")}>
+                <Chip size="sm" variant="soft" tabIndex={0}>
+                  +{moreStops.length}
+                </Chip>
+              </Tooltip>
+            )}
           </div>
         </div>
 
@@ -161,7 +146,7 @@ export function PostTile({ kind, href, date, from, to, moreStops = [], distanceK
   );
 }
 
-export function LoadTile({ cargo, isStacked }: { cargo: Cargo; isStacked?: boolean }) {
+export function LoadTile({ cargo }: { cargo: Cargo }) {
   const { pickUp, delivery } = getCargoLocations(cargo);
   return (
     <PostTile
@@ -176,12 +161,11 @@ export function LoadTile({ cargo, isStacked }: { cargo: Cargo; isStacked?: boole
       volume={cargo.volume}
       price={parsePrice(cargo.price)}
       ageIso={getCargoAgeDate(cargo)}
-      isStacked={isStacked}
     />
   );
 }
 
-export function TruckTile({ truck, isStacked }: { truck: Truck; isStacked?: boolean }) {
+export function TruckTile({ truck }: { truck: Truck }) {
   const [first, ...rest] = truck.destinations;
   return (
     <PostTile
@@ -198,7 +182,6 @@ export function TruckTile({ truck, isStacked }: { truck: Truck; isStacked?: bool
       volume={truck.volume}
       price={parsePrice(truck.price)}
       ageIso={truck.editedAt ?? truck.createdAt}
-      isStacked={isStacked}
     />
   );
 }

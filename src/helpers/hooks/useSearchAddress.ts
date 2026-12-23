@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { geoService } from "@/services/geo.service";
-import { useSettingsStore } from "@/store/settings.store";
+import { useLocale } from "@/i18next/locale-context";
 
 const DEBOUNCE_MS = 300;
 // Never show more than this many suggestions
@@ -31,7 +31,7 @@ const toSuggestion = (place: GeoPlace): PlaceSuggestion => ({
 // Settlement search as you type (GET /geo/search), debounced ~300 ms
 // (mobile: components/select-location/useSearchAddress.ts)
 export default function useSearchAddress() {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const [inputText, setInputText] = useState("");
   const [query, setQuery] = useState("");
 

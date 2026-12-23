@@ -56,17 +56,11 @@ class CompanyService {
     }
   }
 
-  // Into / out of the signed-in person's own list. On remove, `addedBy`
-  // (`business` or a member id) takes it out of someone else's list instead —
-  // business account and admins only. Already in the wanted state
+  // Into / out of the signed-in person's own list. Already in the wanted state
   // (USER_ALREADY_AS_FAVORITE, 409, USER_IS_NOT_YOUR_FAVORITE) is success
-  async setFavorite(id: string, isFavorite: boolean, addedBy?: string): Promise<void> {
+  async setFavorite(id: string, isFavorite: boolean): Promise<void> {
     try {
-      await (isFavorite
-        ? api.post(favoritePath(id))
-        : api.delete(favoritePath(id), {
-            params: addedBy ? { addedBy } : undefined,
-          }));
+      await (isFavorite ? api.post(favoritePath(id)) : api.delete(favoritePath(id)));
     } catch (error) {
       const apiError = toApiError(error) as ApiError;
       const alreadyDone = isFavorite ? apiError?.status === 409 || hasCode(apiError, "USER_ALREADY_AS_FAVORITE") : hasCode(apiError, "USER_IS_NOT_YOUR_FAVORITE");
@@ -77,7 +71,7 @@ class CompanyService {
 
   // Favorite companies, newest mark first. The business account and admins get
   // every list of our company (one item per mark), a dispatcher its own
-  async getFavorites(params: { page: number; limit: number }): Promise<PaginatedResponse<FavoriteCompany>> {
+  async getFavorites(params: { page: number; limit: number; addedBy?: string }): Promise<PaginatedResponse<FavoriteCompany>> {
     try {
       const response = await api.get<PaginatedResponse<FavoriteCompany>>(EndpointsEnum.companyFavorites, { params });
       return response.data;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, ChevronDown } from "lucide-react";
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/helpers/utils/cn";
 import { fieldVariants } from "./field";
 import { PopoverPanel, usePopover } from "./popover";
@@ -41,10 +41,21 @@ export function Select<T extends string>({ options, value, onChange, placeholder
   const selectedIndex = options.findIndex((o) => o.value === value);
   const [activeIndex, setActiveIndex] = useState(-1);
   const typeahead = useRef({ text: "", time: 0 });
+  // Set on opening and by the keyboard: bring the active row into view once. Never by the pointer, or the list
+  // would fight the wheel, pulling back the row it has just scrolled away from
+  const shouldReveal = useRef(false);
   const selected = selectedIndex >= 0 ? options[selectedIndex] : null;
+
+  useEffect(() => {
+    // `position` caps the list's height: before it there is nothing to scroll
+    if (!isOpen || !position || !shouldReveal.current) return;
+    shouldReveal.current = false;
+    document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
+  }, [isOpen, position, activeIndex, listId]);
 
   const open = () => {
     if (disabled) return;
+    shouldReveal.current = true;
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : options.findIndex((o) => !o.disabled));
     setIsOpen(true);
   };
@@ -74,6 +85,7 @@ export function Select<T extends string>({ options, value, onChange, placeholder
       }
       return;
     }
+    shouldReveal.current = true;
     switch (event.key) {
       case "ArrowDown":
         event.preventDefault();
@@ -153,11 +165,11 @@ export function Select<T extends string>({ options, value, onChange, placeholder
                 role="option"
                 aria-selected={isSelected}
                 aria-disabled={option.disabled || undefined}
-                onPointerMove={() => !option.disabled && setActiveIndex(index)}
-                onClick={() => choose(index)}
-                ref={(el) => {
-                  if (isActive && el) el.scrollIntoView({ block: "nearest" });
+                onPointerMove={() => {
+                  shouldReveal.current = false;
+                  if (!option.disabled) setActiveIndex(index);
                 }}
+                onClick={() => choose(index)}
                 className={cn(
                   "flex min-h-10 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors duration-(--duration-fast)",
                   isActive && "bg-default-soft-hover",

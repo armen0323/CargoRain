@@ -1,7 +1,6 @@
 "use client";
 
 import { LayoutList, Package, Truck } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { FilterChip, PlacesMap, toBoardPlace, type MapPlace, type MapRoute } from "@/components/cargo";
@@ -13,12 +12,13 @@ import { defaultFilterValues, toBoardQuery, toTruckBoardQuery } from "@/helpers/
 import { useAuthStore } from "@/store/auth.store";
 import { useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 import { useMapExplorerStore } from "@/store/map-explorer.store";
-import { useSettingsStore } from "@/store/settings.store";
 import { useMapLoads, useMapTrucks, type MapPost } from "../hooks/useMapPosts";
 import { getPlaceId, usePlacePoints, type NamedPlace } from "../hooks/usePlacePoints";
 import { MapPostItem, MapPostsSkeleton } from "./map-post-item";
 import { MapSearch } from "./map-search";
 import { MapSelection } from "./map-selection";
+import { useRouter } from "@/i18next/navigation";
+import { useLocale } from "@/i18next/locale-context";
 
 // From lg the list and the map share one screen, each with its own scroll and zoom;
 // below it the page itself scrolls, so the map leaves plain scrolling to it
@@ -147,7 +147,7 @@ interface MapViewProps {
 
 function MapView({ board, search, query, isFiltered, onTotal }: MapViewProps) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const isDesktop = useIsDesktop();
   const mapRef = useRef<HTMLDivElement>(null);
   const { selectedId, placeId, set } = useMapExplorerStore();

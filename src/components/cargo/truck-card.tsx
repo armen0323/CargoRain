@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronUp, Compass, MapPin, Truck as TruckIcon } from "lucide-react";
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { isAccountApproved } from "@/helpers/utils/account-status";
@@ -12,6 +11,7 @@ import { CompanyLockedNotice } from "./company-locked-notice";
 import { cardShell } from "./load-card";
 import { TruckStatusChip } from "./status-chip";
 import { useAuthStore } from "@/store/auth.store";
+import Link from "@/i18next/navigation";
 
 interface TruckCardProps {
   truck: Truck;

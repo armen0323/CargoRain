@@ -1,19 +1,22 @@
 import { useLoadAllPages } from "@/features/favorites/hooks/useLoadAllPages";
 import { companyService } from "@/services/company.service";
 import { useInfiniteQuery, type QueryClient } from "@tanstack/react-query";
+import { useOwnListId } from "@/features/favorites/hooks/useFavoriteCargos";
 
 const PAGE_SIZE = 20;
 
 export const favoriteCompaniesQueryKey = ["company", "favorites"] as const;
 
-// The whole list: see useLoadAllPages
+// The caller's own list, all of it (see useLoadAllPages): the one the profile's heart adds to
 const useFavoriteCompanies = () => {
+  const addedBy = useOwnListId();
   const query = useInfiniteQuery<PaginatedResponse<FavoriteCompany>, ApiError>({
-    queryKey: favoriteCompaniesQueryKey,
+    queryKey: [...favoriteCompaniesQueryKey, addedBy ?? "all"],
     queryFn: ({ pageParam }) =>
       companyService.getFavorites({
         page: pageParam as number,
         limit: PAGE_SIZE,
+        addedBy,
       }),
     initialPageParam: 1,
     getNextPageParam: ({ pagination }) => (pagination.page < pagination.totalPages ? pagination.page + 1 : undefined),

@@ -1,6 +1,6 @@
 "use client";
 
-import { Mail, MessageCircle, Phone, Wallet } from "lucide-react";
+import { DollarSign, Mail, MessageCircle, Phone } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { BottomActionBar } from "@/components/layout/app-shell";
 import { ButtonLink, Card } from "@/components/ui";
@@ -9,6 +9,7 @@ import { formatPrice, formatRouteDistance, getTruckTypeLabel, parsePrice } from 
 import { getViberUrl, getWhatsAppUrl } from "@/helpers/utils/contact-links";
 import { trackContactTap } from "@/services/contact-tap.service";
 import { getMainContact, type PostSummary } from "./post-summary";
+import { FEATURES } from "@/consts/features";
 
 function usePrice(post: PostSummary) {
   const { i18n } = useTranslation();
@@ -18,7 +19,7 @@ function usePrice(post: PostSummary) {
   if (price == null) return null;
   return {
     total: formatPrice(price, i18n.language),
-    perKm: km >= 1 ? `$${new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price / km)}` : undefined,
+    perKm: FEATURES.pricePerKm && km >= 1 ? `$${new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(price / km)}` : undefined,
   };
 }
 
@@ -86,7 +87,7 @@ export function PostPriceCard({ post, className }: { post: PostSummary; classNam
           {note && <span className="text-sm tabular-nums">{note}</span>}
         </div>
         <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-foreground/15">
-          <Wallet size={20} />
+          <DollarSign size={20} />
         </span>
       </div>
       <ContactButton post={post} />

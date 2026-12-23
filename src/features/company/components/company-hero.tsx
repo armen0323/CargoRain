@@ -7,6 +7,7 @@ import { Avatar, Button, Chip, IconBadge, Surface, TonePill, Tooltip, type IconT
 import { COMPANY_TYPE_MARKS, formatDocket } from "@/features/favorite-companies/consts";
 import { cn } from "@/helpers/utils/cn";
 import { useCopyDocket } from "./company-actions-menu";
+import { FEATURES } from "@/consts/features";
 
 // A longer description starts folded to three lines
 const LONG_DESCRIPTION = 260;
@@ -58,7 +59,8 @@ export function CompanyHero({ name, place, profile }: CompanyHeroProps) {
   const { t } = useTranslation();
   const copyDocket = useCopyDocket(profile?.docket);
   const mark = profile && COMPANY_TYPE_MARKS[profile.companyType];
-  const { docket, paymentType, paymentTimeType, companyDescription } = profile ?? {};
+  const { docket, paymentTimeType, companyDescription } = profile ?? {};
+  const paymentType = FEATURES.companyPaymentTerms ? profile?.paymentType : undefined;
   const hasTerm = paymentType === "debt" && paymentTimeType != null;
   const hasFacts = !!paymentType || docket != null;
   const beside = paymentType && docket != null ? BESIDE.two : BESIDE.one;

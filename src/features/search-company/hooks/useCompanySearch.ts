@@ -1,7 +1,7 @@
 import { companyService } from "@/services/company.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 20;
 const DEBOUNCE_MS = 350;
@@ -12,7 +12,7 @@ export const companySearchQueryKey = ["company", "search"] as const;
 
 // Searches as the user types, once they pause; nothing is sent below 2 characters
 const useCompanySearch = (text: string) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const [query, setQuery] = useState(text.trim());
 
   useEffect(() => {

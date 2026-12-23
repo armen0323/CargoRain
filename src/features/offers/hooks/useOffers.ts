@@ -2,11 +2,11 @@ import { cargoQueryKey } from "@/features/freight/hooks/useAddCargo";
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { isFirstPageOnly, livePolling, type LiveOptions } from "@/helpers/utils/live-polling";
 import { offerService } from "@/services/offer.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { type InfiniteData, type QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "@/i18next/navigation";
+import { useLocale } from "@/i18next/locale-context";
 
 const offersQueryKey = ["offers"] as const;
 const offersKey = (id: string) => [...offersQueryKey, "received", id] as const;
@@ -80,7 +80,7 @@ export const useSentOffer = (id: string, enabled = true, live?: LiveOptions) => 
 
 // The locale is in the list keys: the server names places in the request language
 export const useMadeOffers = (live?: LiveOptions, enabled = true) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const queryKey = [...madeListKey, locale];
   return useInfiniteQuery<PaginatedResponse<MadeOffer>, ApiError>({
     queryKey,
@@ -98,7 +98,7 @@ export const useMadeOffers = (live?: LiveOptions, enabled = true) => {
 };
 
 export const useReceivedOffers = (live?: LiveOptions, enabled = true) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const queryKey = [...receivedListKey, locale];
   return useInfiniteQuery<PaginatedResponse<ReceivedOffer>, ApiError>({
     queryKey,

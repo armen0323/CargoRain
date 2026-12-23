@@ -1,7 +1,6 @@
 "use client";
 
 import { BadgeCheck, Heart, Truck as TruckIcon } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -13,12 +12,24 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { TRUCK_TYPE_TONES } from "@/consts";
 import { useNow } from "@/helpers/hooks/useNow";
 import { isAccountApproved } from "@/helpers/utils/account-status";
-import { formatAge, formatNumber, formatPlaceName, getCargoAgeDate, getCargoLocations, getCompanyHref, getTruckTypeLabel, parsePrice } from "@/helpers/utils/cargo-format";
+import {
+  formatAge,
+  formatNumber,
+  formatPlaceName,
+  getCargoAgeDate,
+  getCargoLocations,
+  getCompanyHref,
+  getTruckTypeLabel,
+  parsePrice,
+  type CompanyBackList,
+} from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
 import { useAuthStore } from "@/store/auth.store";
-import { useSettingsStore } from "@/store/settings.store";
 import { Price } from "./cargo-facts";
 import { CompanyLockedNotice } from "./company-locked-notice";
+import Link from "@/i18next/navigation";
+import { useLocale } from "@/i18next/locale-context";
+import { FEATURES } from "@/consts/features";
 
 // --- Board posts (loads and free trucks) ---
 // One shape for both boards: a calendar tile for the day, the route as one line
@@ -79,10 +90,10 @@ export const toBoardPlace = (
   return { name: place.settlement, country: place.country || countryName(place.countryCode, locale, t) };
 };
 
-// A load from GET /cargo/board as a board post
-export function useLoadPost(cargo: Cargo): BoardPost {
+// A load from GET /cargo/board as a board post. `from`: the list it is in, where Back from its company returns
+export function useLoadPost(cargo: Cargo, from?: CompanyBackList): BoardPost {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const isApproved = useAuthStore((s) => isAccountApproved(s.user));
   const { pickUp, delivery } = getCargoLocations(cargo);
   return {
@@ -97,7 +108,7 @@ export function useLoadPost(cargo: Cargo): BoardPost {
     volume: cargo.volume,
     weight: cargo.weight,
     company: cargo.company
-      ? { name: cargo.company.companyName || t("load.viewCompany"), href: getCompanyHref(cargo.company, cargo.id), isPlatform: !!cargo.isPlatformLoad }
+      ? { name: cargo.company.companyName || t("load.viewCompany"), href: getCompanyHref(cargo.company, cargo.id, from), isPlatform: !!cargo.isPlatformLoad }
       : undefined,
     isCompanyLocked: !cargo.company && !isApproved,
     ageIso: getCargoAgeDate(cargo),
@@ -106,9 +117,9 @@ export function useLoadPost(cargo: Cargo): BoardPost {
 }
 
 // A free truck from GET /truck/board as a board post
-export function useTruckPost(truck: Truck): BoardPost {
+export function useTruckPost(truck: Truck, from?: CompanyBackList): BoardPost {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const isApproved = useAuthStore((s) => isAccountApproved(s.user));
   const [first, ...rest] = truck.destinations;
   return {
@@ -124,7 +135,9 @@ export function useTruckPost(truck: Truck): BoardPost {
     truckType: truck.truckType,
     volume: truck.volume,
     weight: truck.weight,
-    company: truck.company ? { name: truck.company.companyName, href: truck.company.id ? `/company/${encodeURIComponent(truck.company.id)}` : undefined } : undefined,
+    company: truck.company
+      ? { name: truck.company.companyName, href: truck.company.id ? `/company/${encodeURIComponent(truck.company.id)}${from ? `?from=${from}` : ""}` : undefined }
+      : undefined,
     isCompanyLocked: !truck.company && !isApproved,
     ageIso: getCargoAgeDate(truck),
     price: parsePrice(truck.price),
@@ -169,9 +182,23 @@ export function DateTile({ date, label, size = "md" }: { date: string; label: st
 }
 
 // Beside the leaf: green for today and tomorrow, so the near days stand out
-export function DayCaption({ date, className }: { date: string; className?: string }) {
+export function DayCaption({ date, isSoonOnly, className }: { date: string; isSoonOnly?: boolean; className?: string }) {
   const { caption, isSoon } = useDayCaption(date);
+  if (isSoonOnly && !isSoon) return null;
   return <span className={cn("text-xs font-medium whitespace-nowrap", isSoon ? "text-success-soft-foreground" : "text-muted", className)}>{caption}</span>;
+}
+
+// How long ago the post went up: "2d", read out as "2d ago". First in a row, beside the date in a card
+function PostAge({ iso, className }: { iso: string; className?: string }) {
+  const { t } = useTranslation();
+  const now = useNow();
+  const age = now != null ? formatAge(iso, t, now) : null;
+  return (
+    <div className={cn("shrink-0 text-xs whitespace-nowrap text-muted tabular-nums", className)}>
+      <span aria-hidden>{age}</span>
+      {age && <span className="sr-only">{t("web.boardPage.posted", { age })}</span>}
+    </div>
+  );
 }
 
 // A long name goes on to a second line ("Saint Petersburg") rather than being cut
@@ -197,12 +224,12 @@ function PlaceName({ place, href, align = "start", size }: { place: BoardPlace |
 // from ●- - 1,387 km - -● to, on one line. The from name is the post's stretched link
 export function RouteLine({ post, size = "md" }: { post: BoardPost; size?: "sm" | "md" }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const distance = post.distanceKm != null ? `${formatNumber(Math.round(post.distanceKm), locale)} ${t("common.km")}` : null;
   const dash = <span className="h-0 min-w-2 flex-1 border-t-2 border-dashed border-border-secondary" />;
   const isSmall = size === "sm";
   return (
-    <div className={cn("flex min-w-0 items-center", isSmall ? "gap-2.5 max-[23.4rem]:gap-1.5" : "gap-3")}>
+    <div className={cn("flex min-w-0 items-center", isSmall ? "gap-2.5 max-[23.4rem]:gap-1.5" : "gap-2 2xl:gap-3")}>
       <PlaceName place={post.from} href={post.href} size={size} />
       {/* Cards: the distance stands over the line, which leaves the room to the names */}
       <div className="flex min-w-fit flex-1 flex-col items-center gap-1 max-[21rem]:min-w-9" aria-hidden>
@@ -246,7 +273,7 @@ export function RouteLine({ post, size = "md" }: { post: BoardPost; size?: "sm" 
 // "14 m³ · 4 t", tonnes from a tonne up
 export function useCapacityLabel(volume: number, weight: number) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   const mass = weight >= 1000 ? `${formatNumber(Math.round(weight / 100) / 10, locale)} ${t("web.boardPage.tons")}` : `${formatNumber(weight, locale)} ${t("common.kg")}`;
   return `${formatNumber(volume, locale)} ${t("common.meter")}³ · ${mass}`;
 }
@@ -270,14 +297,12 @@ export function TruckTypeTile({ post, isInactive }: { post: BoardPost; isInactiv
 }
 
 // The posting company: avatar in its colour, name (its own link), a mark on the
-// platform's own loads, and when the post went up (or `note`)
+// platform's own loads, and `note`
 function BoardCompany({ post, size, note }: { post: BoardPost; size: "sm" | "md"; note?: string }) {
   const { t } = useTranslation();
-  const now = useNow();
   if (post.isCompanyLocked) return <CompanyLockedNotice />;
   if (!post.company) return <span />;
   const { name, href, isPlatform } = post.company;
-  const age = now != null ? formatAge(post.ageIso, t, now) : null;
   const nameNode = href ? (
     <Link href={href} className="relative z-10 -my-0.5 truncate py-0.5 hover:text-accent-strong hover:underline">
       {name}
@@ -297,7 +322,6 @@ function BoardCompany({ post, size, note }: { post: BoardPost; size: "sm" | "md"
         <div className="flex min-w-0 items-center gap-1 text-sm font-semibold text-foreground">
           {nameNode}
           {badge}
-          {age && <span className="shrink-0 font-normal whitespace-nowrap text-muted">· {age}</span>}
         </div>
       </div>
     );
@@ -310,24 +334,17 @@ function BoardCompany({ post, size, note }: { post: BoardPost; size: "sm" | "md"
           {nameNode}
           {badge}
         </div>
-        <div className="truncate text-xs text-muted">{note ?? (age ? t("web.boardPage.posted", { age }) : " ")}</div>
+        {note && <div className="truncate text-xs text-muted">{note}</div>}
       </div>
     </div>
   );
 }
 
-// $/km under the price: green from a dollar a km. No price: an invitation to offer one
+// $/km under the price: green from a dollar a km
 function PricePerKm({ price, distanceKm, size }: { price?: number; distanceKm?: number | null; size: "sm" | "md" }) {
   const { t } = useTranslation();
-  const locale = useSettingsStore((s) => s.locale);
-  if (price == null) {
-    return (
-      <Chip size="sm" variant="soft" color="accent">
-        {t("web.boardPage.suggestPrice")}
-      </Chip>
-    );
-  }
-  if (!distanceKm) return null;
+  const locale = useLocale();
+  if (!FEATURES.pricePerKm || price == null || !distanceKm) return null;
   const perKm = price / distanceKm;
   const value = `$${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(perKm)}`;
   return (
@@ -340,12 +357,11 @@ function PricePerKm({ price, distanceKm, size }: { price?: number; distanceKm?: 
 // From this many dollars a km the $/km chip turns green
 const GOOD_PRICE_PER_KM = 1;
 
-function BoardPrice({ post, size, isOwn, inactiveStatus }: { post: BoardPost; size: "sm" | "md"; isOwn?: boolean; inactiveStatus?: ReactNode }) {
+function BoardPrice({ post, size, inactiveStatus }: { post: BoardPost; size: "sm" | "md"; inactiveStatus?: ReactNode }) {
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
       {post.price == null ? <Price price={null} className="text-sm max-[23.4rem]:text-xs" /> : <Price price={post.price} className={size === "md" ? "text-xl" : "text-lg"} />}
-      {/* Nobody offers a price on their own post */}
-      {inactiveStatus ?? (!(isOwn && post.price == null) && <PricePerKm price={post.price} distanceKm={post.distanceKm} size={size} />)}
+      {inactiveStatus ?? <PricePerKm price={post.price} distanceKm={post.distanceKm} size={size} />}
     </div>
   );
 }
@@ -355,8 +371,10 @@ export const boardPostShell =
 
 // The row and its skeleton share one column template; an own post has two actions at the end
 const ROW = "grid items-center gap-4 px-4 py-3 2xl:gap-5";
-const ROW_COLUMNS = `${ROW} grid-cols-[6.25rem_minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1fr)_8.75rem_2.5rem]`;
-const OWN_ROW_COLUMNS = `${ROW} grid-cols-[6.25rem_minmax(0,2fr)_minmax(0,1.1fr)_9.75rem_7.5rem_4.25rem]`;
+const ROW_COLUMNS = `${ROW} grid-cols-[9.25rem_minmax(0,2.2fr)_minmax(0,1.08fr)_minmax(0,1fr)_8rem_2.5rem]`;
+// Nothing at the end of the row (the Board without hearts, matching posts)
+const BARE_ROW_COLUMNS = `${ROW} grid-cols-[9.25rem_minmax(0,2.2fr)_minmax(0,1.08fr)_minmax(0,1fr)_8rem]`;
+const OWN_ROW_COLUMNS = `${ROW} grid-cols-[9.25rem_minmax(0,2.4fr)_minmax(0,1.1fr)_9.75rem_7.5rem_4.25rem]`;
 
 interface BoardPostProps {
   post: BoardPost;
@@ -364,7 +382,7 @@ interface BoardPostProps {
   trailing?: ReactNode;
   // The company's own post (My Shipments): its status chip stands where the company would
   status?: ReactNode;
-  // Under the company instead of the post's age ("Saved yesterday", Favorites)
+  // Under the company ("Saved yesterday", Favorites)
   note?: string;
   // A saved post that is no longer on the board: its status chip under the price, and
   // the whole post in muted ink without a surface
@@ -375,32 +393,20 @@ interface BoardPostProps {
 
 const INACTIVE_SHELL = "border-dashed border-border-secondary bg-transparent shadow-none! [&_.text-foreground]:text-muted";
 
-// An own post's status and when it went up
-function PostStatus({ post, status, size }: { post: BoardPost; status: ReactNode; size: "sm" | "md" }) {
-  const { t } = useTranslation();
-  const now = useNow();
-  const age = now != null ? t("web.boardPage.posted", { age: formatAge(post.ageIso, t, now) }) : " ";
-  return (
-    <div className={cn("flex min-w-0", size === "md" ? "flex-col items-start gap-1" : "items-center gap-2")}>
-      {status}
-      <span className="truncate text-xs text-muted">{age}</span>
-    </div>
-  );
-}
-
 // A post as a Board row (from 88rem, see boardList)
 export function BoardPostRow({ post, trailing, status, note, inactiveStatus, footer }: BoardPostProps) {
   return (
-    <article className={cn(boardPostShell, status ? OWN_ROW_COLUMNS : ROW_COLUMNS, inactiveStatus && INACTIVE_SHELL)}>
-      <div className="flex items-center gap-2">
+    <article className={cn(boardPostShell, status ? OWN_ROW_COLUMNS : trailing ? ROW_COLUMNS : BARE_ROW_COLUMNS, inactiveStatus && INACTIVE_SHELL)}>
+      <div className="flex items-center gap-1.5">
+        <PostAge iso={post.ageIso} className="w-8" />
         <DateTile date={post.date} label={post.dateLabel} />
-        <DayCaption date={post.date} className={inactiveStatus ? "text-muted" : undefined} />
+        <DayCaption date={post.date} isSoonOnly className={inactiveStatus ? "text-muted" : undefined} />
       </div>
       <RouteLine post={post} />
       <TruckTypeTile post={post} isInactive={!!inactiveStatus} />
-      {status ? <PostStatus post={post} status={status} size="md" /> : <BoardCompany post={post} size="md" note={note} />}
-      <BoardPrice post={post} size="md" isOwn={!!status} inactiveStatus={inactiveStatus} />
-      <div className="relative z-10 flex justify-end">{trailing}</div>
+      {status ? <div className="flex min-w-0">{status}</div> : <BoardCompany post={post} size="md" note={note} />}
+      <BoardPrice post={post} size="md" inactiveStatus={inactiveStatus} />
+      {(status || trailing) && <div className="relative z-10 flex justify-end">{trailing}</div>}
       {footer && <div className="relative z-10 col-span-full -mt-1 w-fit">{footer}</div>}
     </article>
   );
@@ -415,7 +421,10 @@ export function BoardPostCard({ post, trailing, status, note, inactiveStatus, fo
       <div className="flex items-center gap-3 max-[23.4rem]:gap-2">
         <DateTile date={post.date} label={post.dateLabel} size="sm" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <DayCaption date={post.date} className={cn("text-sm font-semibold", inactiveStatus && "text-muted")} />
+          <div className="flex min-h-5 items-center gap-2">
+            <PostAge iso={post.ageIso} className="text-sm" />
+            <DayCaption date={post.date} isSoonOnly className={cn("text-sm font-semibold", inactiveStatus && "text-muted")} />
+          </div>
           {/* Narrow cards: the volume and weight wrap under the type */}
           <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted max-[23.4rem]:text-xs">
             <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -425,13 +434,13 @@ export function BoardPostCard({ post, trailing, status, note, inactiveStatus, fo
             <span className="whitespace-nowrap tabular-nums">{capacity}</span>
           </div>
         </div>
-        <BoardPrice post={post} size="sm" isOwn={!!status} inactiveStatus={inactiveStatus} />
+        <BoardPrice post={post} size="sm" inactiveStatus={inactiveStatus} />
       </div>
       <div className={cn("rounded-2xl p-3 max-[23.4rem]:px-2", !inactiveStatus && "bg-background-secondary")}>
         <RouteLine post={post} size="sm" />
       </div>
       <div className="flex min-h-9 items-center gap-2">
-        {status ? <PostStatus post={post} status={status} size="sm" /> : <BoardCompany post={post} size="sm" note={note} />}
+        {status ?? <BoardCompany post={post} size="sm" note={note} />}
         {trailing && <div className="relative z-10 ml-auto flex shrink-0">{trailing}</div>}
       </div>
       {footer && <div className="relative z-10 border-t border-border/60 pt-3">{footer}</div>}
@@ -470,8 +479,13 @@ const bar = "animate-pulse rounded-md bg-muted/20";
 
 export function BoardPostRowSkeleton() {
   return (
-    <div className={cn(boardPostShell, ROW_COLUMNS, "hover:border-border/60 hover:shadow-surface")} aria-hidden>
-      <div className={cn(bar, "h-13 w-13 rounded-xl")} />
+    <div className={cn(boardPostShell, FEATURES.boardFavorites ? ROW_COLUMNS : BARE_ROW_COLUMNS, "hover:border-border/60 hover:shadow-surface")} aria-hidden>
+      <div className="flex items-center gap-1.5">
+        <div className="w-8">
+          <div className={cn(bar, "h-3 w-6")} />
+        </div>
+        <div className={cn(bar, "h-13 w-13 rounded-xl")} />
+      </div>
       <div className="flex items-center gap-3">
         <div className={cn(bar, "h-5 w-24")} />
         <div className={cn(bar, "h-0.5 flex-1")} />
@@ -486,7 +500,7 @@ export function BoardPostRowSkeleton() {
         <div className={cn(bar, "h-4 w-24")} />
       </div>
       <div className={cn(bar, "ml-auto h-6 w-16")} />
-      <span />
+      {FEATURES.boardFavorites && <span />}
     </div>
   );
 }

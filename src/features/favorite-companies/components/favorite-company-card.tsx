@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, Building2, CalendarDays, Hash, Heart, MapPin, Search, User, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import { ArrowRight, Building2, CalendarDays, Hash, Heart, MapPin, Search, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Avatar, Button, Card, IconBadge, ICON_TONES, Skeleton, toneFromText, Tooltip, type IconTone } from "@/components/ui";
 import { useNow } from "@/helpers/hooks/useNow";
 import { cn } from "@/helpers/utils/cn";
 import { COMPANY_TYPE_MARKS, formatDocket } from "../consts";
+import Link from "@/i18next/navigation";
 
 export const favoriteCompanyGrid = "grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-4 xl:grid-cols-3";
 
@@ -24,8 +24,8 @@ function Fact({ icon, tone, label, children }: { icon: LucideIcon; tone: IconTon
 
 // One saved company: a band in its type's colour with the heart that takes it out, the
 // company in its own colour, its place, docket and the day it was saved. The whole card
-// opens the profile. `addedBy`: the teammate whose list it is in
-export function FavoriteCompanyCard({ company, addedBy, onRemove }: { company: FavoriteCompany; addedBy?: string; onRemove: () => void }) {
+// opens the profile.
+export function FavoriteCompanyCard({ company, onRemove }: { company: FavoriteCompany; onRemove: () => void }) {
   const { t } = useTranslation();
   const now = useNow();
   const { companyName: name, companyType: type } = company;
@@ -82,18 +82,7 @@ export function FavoriteCompanyCard({ company, addedBy, onRemove }: { company: F
             <time dateTime={company.favoritedAt}>{savedOn}</time>
           </Fact>
         </dl>
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="flex min-w-0 items-center gap-1.5 text-muted">
-            {addedBy && (
-              <>
-                <User size={16} className="shrink-0" aria-hidden />
-                <span className="sr-only">{t("company.addedBy", { name: addedBy })}</span>
-                <span aria-hidden className="truncate">
-                  {addedBy}
-                </span>
-              </>
-            )}
-          </span>
+        <div className="flex justify-end text-sm">
           <span aria-hidden className="flex shrink-0 items-center gap-1.5 font-semibold text-accent-strong">
             {t("web.favoriteCompanies.openProfile")}
             <ArrowRight size={16} />
@@ -139,7 +128,7 @@ export function FavoriteCompanyCardSkeleton() {
 }
 
 // Nothing saved yet: what the list is for and the three steps to fill it
-export function FavoriteCompaniesEmpty({ action, steps }: { action: React.ReactNode; steps: { icon: LucideIcon; tone: IconTone; title: string; text: string }[] }) {
+export function FavoriteCompaniesEmpty({ action, steps }: { action: React.ReactNode; steps?: { icon: LucideIcon; tone: IconTone; title: string; text: string }[] }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-6">
@@ -151,19 +140,21 @@ export function FavoriteCompaniesEmpty({ action, steps }: { action: React.ReactN
         <p className="mb-3 max-w-(--reading-max-width) text-base text-muted">{t("web.noFavoriteCompaniesDesc")}</p>
         {action}
       </Card>
-      <ol className="grid gap-4 md:grid-cols-3">
-        {steps.map(({ icon, tone, title, text }, i) => (
-          <li key={title}>
-            <Card padding="lg" className="flex h-full flex-col gap-3 border border-border/60">
-              <IconBadge icon={icon} tone={tone} size="lg" />
-              <h3 className="text-base font-semibold text-foreground">
-                {i + 1}. {title}
-              </h3>
-              <p className="text-sm text-muted">{text}</p>
-            </Card>
-          </li>
-        ))}
-      </ol>
+      {steps && (
+        <ol className="grid gap-4 md:grid-cols-3">
+          {steps.map(({ icon, tone, title, text }, i) => (
+            <li key={title}>
+              <Card padding="lg" className="flex h-full flex-col gap-3 border border-border/60">
+                <IconBadge icon={icon} tone={tone} size="lg" />
+                <h3 className="text-base font-semibold text-foreground">
+                  {i + 1}. {title}
+                </h3>
+                <p className="text-sm text-muted">{text}</p>
+              </Card>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

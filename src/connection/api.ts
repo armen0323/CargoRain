@@ -1,7 +1,7 @@
 import { AxiosError, create } from "axios";
 import { EndpointsEnum } from "../enums/endpoints.enum";
 import { useAuthStore } from "../store/auth.store";
-import { useSettingsStore } from "../store/settings.store";
+import { DEFAULT_LOCALE, getPathLocale } from "../i18next/locale";
 import { BASE_URL, DEFAULT_HEADERS, REQUEST_TIMEOUT_MS } from "./const";
 
 const AUTH_ENDPOINTS: string[] = [
@@ -33,9 +33,9 @@ const refreshApi = create({
   timeout: REQUEST_TIMEOUT_MS,
 });
 
-// The API localizes its messages via `lang-x` and names Armenian "arm", not "hy"
+// The page's language, from the URL. The API localizes its messages via `lang-x` and names Armenian "arm", not "hy"
 const API_LANGUAGES: Record<string, string> = { en: "en", ru: "ru", hy: "arm" };
-const getApiLanguage = () => API_LANGUAGES[useSettingsStore.getState().locale] ?? "en";
+const getApiLanguage = () => API_LANGUAGES[(typeof window !== "undefined" && getPathLocale(window.location.pathname)) || DEFAULT_LOCALE];
 
 [api, refreshApi].forEach((instance) =>
   instance.interceptors.request.use((config) => {

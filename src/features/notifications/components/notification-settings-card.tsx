@@ -1,10 +1,10 @@
 "use client";
 
 import { BellRing, Moon, Sparkles, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { CardTitle, IconBadge, Skeleton, Surface, Switch, type IconTone } from "@/components/ui";
 import { useNotificationSettings, useUpdateNotificationSetting } from "@/features/notifications/hooks/useNotifications";
+import Link from "@/i18next/navigation";
 
 // Beside the list on wide screens: the two switches people look for (all pushes,
 // matches), with the rest one link away, and when pushes stay quiet. Smaller screens

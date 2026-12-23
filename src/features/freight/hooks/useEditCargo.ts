@@ -1,10 +1,10 @@
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { cargoService } from "@/services/cargo.service";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
 import { refreshCargoLists } from "./useAddCargo";
+import { useRouter } from "@/i18next/navigation";
 
 // PUT /cargo/{id} with only the changed fields; refreshes My Shipments before
 // going back (the Board and details refetch in the background)

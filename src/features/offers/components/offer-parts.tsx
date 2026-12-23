@@ -1,12 +1,12 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { Chip } from "@/components/ui";
 import { PAYMENT_METHOD_LABELS } from "@/consts";
 import { formatNumber, formatPlaceName, formatPrice, getCargoLocations, getPaymentDue, getTruckTypeLabel, parsePrice } from "@/helpers/utils/cargo-format";
 import { fromCalendarDate } from "@/schema/truck.schema";
+import Link from "@/i18next/navigation";
 
 // "24 December" from our own month names: not every browser has Armenian ones
 export function useDayLabel() {

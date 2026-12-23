@@ -48,12 +48,13 @@ export const signupSchema = z
       .max(30, { message: "auth.registrationNumberMax" })
       .regex(REGISTRATION_NUMBER_REGEX, "auth.registrationNumberInvalid"),
 
-    city: z.string({ message: "auth.cityRequired" }).trim().min(1, { message: "auth.cityRequired" }).max(100),
+    city: z.string({ message: "auth.cityRequired" }).trim().min(1, { message: "auth.cityRequired" }).min(2, { message: "auth.cityTooShort" }).max(100),
 
     street: z
       .string({ message: "auth.streetRequired" })
       .trim()
-      .min(2, { message: "auth.streetRequired" }) // API minimum is 2
+      .min(1, { message: "auth.streetRequired" })
+      .min(2, { message: "auth.streetTooShort" }) // API minimum is 2
       .max(255),
 
     // Optional — only validated when filled in

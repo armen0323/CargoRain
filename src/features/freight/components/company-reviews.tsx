@@ -1,11 +1,11 @@
 "use client";
 
 import { Star } from "lucide-react";
-import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { ReviewRow } from "@/components/cargo";
 import { Card, IconBadge, RatingStars, Skeleton } from "@/components/ui";
 import { useCompanyReviews } from "@/features/company/hooks/useCompanyProfile";
+import Link from "@/i18next/navigation";
 
 const getReviewsHref = (companyId: string) => `/company/reviews?id=${encodeURIComponent(companyId)}`;
 

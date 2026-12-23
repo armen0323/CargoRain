@@ -2,7 +2,6 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Bug, Lightbulb, MessageCircle } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -10,6 +9,7 @@ import { Button, Dialog, FieldError, RadioGroup, TextArea, TextField } from "@/c
 import { getFeedbackContext } from "@/features/feedback/client-context";
 import { useSendFeedback } from "@/features/feedback/hooks/useSendFeedback";
 import { FEEDBACK_MESSAGE_MAX, feedbackSchema, type FeedbackFormValues } from "@/schema/feedback.schema";
+import { usePathname } from "@/i18next/navigation";
 
 const TYPE_OPTIONS: { value: FeedbackType; icon: typeof Bug; key: string }[] = [
   { value: "BUG_REPORT", icon: Bug, key: "bug" },
@@ -17,7 +17,7 @@ const TYPE_OPTIONS: { value: FeedbackType; icon: typeof Bug; key: string }[] = [
   { value: "FEEDBACK", icon: MessageCircle, key: "feedback" },
 ];
 
-const EMPTY: FeedbackFormValues = { type: undefined as unknown as FeedbackType, message: "" };
+const EMPTY: FeedbackFormValues = { type: "BUG_REPORT", message: "" };
 
 // "Contact us" (POST /tickets): pick what it is, write one message, send. It is
 // one-way: our team answers by email when it needs to. The browser, OS, app
@@ -28,6 +28,8 @@ export function FeedbackDialog({ isOpen, onClose }: { isOpen: boolean; onClose: 
   const { mutate: send, isPending } = useSendFeedback();
   const { control, handleSubmit, reset } = useForm<FeedbackFormValues>({ resolver: zodResolver(feedbackSchema), defaultValues: EMPTY });
   const message = useWatch({ control, name: "message" });
+  const type = useWatch({ control, name: "type" });
+  const typeKey = TYPE_OPTIONS.find(({ value }) => value === type)?.key ?? "bug";
 
   // Each opening starts empty
   useEffect(() => {
@@ -91,10 +93,11 @@ export function FeedbackDialog({ isOpen, onClose }: { isOpen: boolean; onClose: 
               error={fieldState.error && t(fieldState.error.message ?? "", { min: 10, max: FEEDBACK_MESSAGE_MAX })}
               description={t("feedback.messageHint", { length: message.trim().length, max: FEEDBACK_MESSAGE_MAX })}
             >
-              {(p) => <TextArea {...p} {...field} rows={5} maxLength={FEEDBACK_MESSAGE_MAX} placeholder={t("feedback.messagePlaceholder")} />}
+              {(p) => <TextArea {...p} {...field} rows={5} maxLength={FEEDBACK_MESSAGE_MAX} placeholder={t(`feedback.placeholders.${typeKey}`)} />}
             </TextField>
           )}
         />
+        <p className="text-sm text-muted">{t("feedback.privacyNote")}</p>
       </form>
     </Dialog>
   );

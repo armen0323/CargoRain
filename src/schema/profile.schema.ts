@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { POSTAL_CODE_REGEX } from "./auth.schema";
+import { FEATURES } from "@/consts/features";
 
 export const PAYMENT_DAYS_MIN = 1;
 export const PAYMENT_DAYS_MAX = 30;
@@ -51,12 +52,19 @@ export const createProfileSchema = (saved: ProfileFormValues) => {
     .superRefine((values, ctx) => {
       const issue = (path: keyof ProfileFormValues, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
 
-      if (!unchanged("city", values.city) && saved.city && !values.city) issue("city", "auth.cityRequired");
-
       // API minimum is 2 characters
-      if (!unchanged("streetAddress", values.streetAddress) && (values.streetAddress || saved.streetAddress) && values.streetAddress.length < 2) {
-        issue("streetAddress", "auth.streetRequired");
-      }
+      (
+        [
+          ["city", "auth.cityRequired", "auth.cityTooShort"],
+          ["streetAddress", "auth.streetRequired", "auth.streetTooShort"],
+        ] as const
+      ).forEach(([key, required, tooShort]) => {
+        const value = values[key];
+        if (unchanged(key, value)) return;
+        if (!value) {
+          if (saved[key]) issue(key, required);
+        } else if (value.length < 2) issue(key, tooShort);
+      });
 
       (["phoneNumber", "whatssAppNumber", "viberNumber"] as const).forEach((key) => {
         const value = stripPhone(values[key]);
@@ -68,7 +76,7 @@ export const createProfileSchema = (saved: ProfileFormValues) => {
         }
       });
 
-      if (values.paymentType !== "debt") return;
+      if (!FEATURES.companyPaymentTerms || values.paymentType !== "debt") return;
       const days = Number(values.paymentTimeType);
       if (!/^\d+$/.test(values.paymentTimeType) || days < PAYMENT_DAYS_MIN || days > PAYMENT_DAYS_MAX) {
         issue("paymentTimeType", "account.paymentDaysInvalid");

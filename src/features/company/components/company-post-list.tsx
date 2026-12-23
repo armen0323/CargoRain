@@ -2,9 +2,8 @@
 
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { ArrowUp, BadgeCheck, Box, SearchX, Truck as TruckIcon } from "lucide-react";
-import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { Fragment, useMemo, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BoardTile, FilterChips, type FilterChipItem } from "@/components/cargo";
 import { PageContainer, PageHeader, RevealToolbar } from "@/components/layout/app-shell";
@@ -14,12 +13,13 @@ import { COMPANY_TYPE_MARKS } from "@/features/favorite-companies/consts";
 import { pageSpacing } from "@/features/freight/components/details-layout";
 import { useIsOnScreen, useIsScrolledFar, useScrollMemory } from "@/helpers/hooks/useListScroll";
 import { useNow } from "@/helpers/hooks/useNow";
+import { useBack } from "@/helpers/hooks/useBack";
 import { getApiErrorMessage, isNotFoundError } from "@/helpers/utils/api-error";
 import { getTruckTypeLabel } from "@/helpers/utils/cargo-format";
-import { cn } from "@/helpers/utils/cn";
 import { daysFrom } from "@/helpers/utils/days";
 import { useCompanyProfile } from "../hooks/useCompanyProfile";
 import { CompanyContactBar, CompanyContactButton, getCompanyContacts } from "./company-contacts";
+import Link, { usePathname, useRouter } from "@/i18next/navigation";
 
 type Kind = "load" | "truck";
 
@@ -49,9 +49,7 @@ const KINDS = {
   },
 } as const;
 
-const grid = "grid grid-cols-1 gap-3 md:grid-cols-2 xl:flex-1 xl:grid-cols-3 tall:gap-4";
-// The rows of posts share a desktop's height; the board's strip under them keeps its own
-const filledRows = "xl:grid-rows-[repeat(var(--post-rows),minmax(auto,1fr))]";
+const grid = "grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 tall:gap-4";
 
 // Whose list it is and how long: the page's h1 on the accent's tint, with the company's main contact
 function ListHead({ kind, total, profile, companyId, action }: { kind: Kind; total?: number; profile?: CompanyProfile; companyId: string; action?: ReactNode }) {
@@ -105,7 +103,7 @@ interface CompanyPostListProps<T> {
   companyId: string;
   query: UseInfiniteQueryResult<InfiniteData<PaginatedResponse<T>>, ApiError>;
   getDate: (post: T) => string;
-  renderTile: (post: T, isStacked: boolean) => ReactNode;
+  renderTile: (post: T) => ReactNode;
 }
 
 // All active loads or trucks of one company (web only: the mobile app has no such screen). The API
@@ -165,7 +163,7 @@ export function CompanyPostList<T extends { id: string; truckType: string }>({ k
 
   const contacts = getCompanyContacts({ phone: profile?.phoneNumber, whatsApp: profile?.whatssAppNumber, viber: profile?.viberNumber, email: profile?.businessEmail });
   const hasContacts = contacts.length > 0;
-  const back = { href: `/company/${companyId}`, label: profile?.companyName || t("company.title") };
+  const back = useBack({ href: `/company/${companyId}`, label: profile?.companyName || t("company.title") });
 
   if (!companyId || (isError && !posts.length)) {
     const isMissing = !companyId || (!!error && isNotFoundError(error));
@@ -189,8 +187,6 @@ export function CompanyPostList<T extends { id: string; truckType: string }>({ k
     );
   }
 
-  // Few posts stand in one tall row, each with its drawing under the route
-  const isStacked = shown.length <= 3;
   return (
     <PageContainer className={"gap-3.5 lg:gap-3 lg:py-4 tall:gap-4 tall:py-5"}>
       <PageHeader title={[t(look.title), profile?.companyName].filter(Boolean).join(" · ")} back={back} isTitleInContent />
@@ -232,9 +228,9 @@ export function CompanyPostList<T extends { id: string; truckType: string }>({ k
             }
           />
         ) : (
-          <div className={cn(grid, filledRows, isStacked && "xl:max-h-160")} style={{ "--post-rows": Math.ceil(shown.length / 3) } as CSSProperties}>
+          <div className={grid}>
             {shown.map((post) => (
-              <Fragment key={post.id}>{renderTile(post, isStacked)}</Fragment>
+              <Fragment key={post.id}>{renderTile(post)}</Fragment>
             ))}
             {hasNextPage ? (
               <InfiniteLoader hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} fetchNextPage={fetchNextPage} auto={false} />

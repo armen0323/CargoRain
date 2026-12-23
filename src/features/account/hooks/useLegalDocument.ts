@@ -1,10 +1,10 @@
 import { legalService } from "@/services/legal.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useQuery } from "@tanstack/react-query";
+import { useLocale } from "@/i18next/locale-context";
 
 // Locale is in the key: switching language must fetch the other translation
 const useLegalDocument = (key: LegalKey) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
 
   return useQuery<LegalDocument, ApiError>({
     queryKey: ["legal", key, locale],

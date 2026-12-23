@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
+import { stripLocale } from "@/i18next/locale";
 
 // Scroll behaviour shared by the long lists (forum, Board)
 
@@ -42,7 +43,7 @@ export const useIsScrolledFar = () => {
 export const useScrollMemory = ({ key, itemPath, exceptPath, isReady }: { key: string; itemPath: string | string[]; exceptPath?: string; isReady: boolean }) => {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      const href = (event.target as Element | null)?.closest?.("a[href]")?.getAttribute("href") ?? "";
+      const href = stripLocale((event.target as Element | null)?.closest?.("a[href]")?.getAttribute("href") ?? "");
       const isItem = [itemPath].flat().some((path) => href.startsWith(path));
       if (isItem && !(exceptPath && href.startsWith(exceptPath))) sessionStorage.setItem(key, String(window.scrollY));
     };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
+import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 
 // Same theme names as the mobile app (uniwind themes). `light`/`dark` are the
 // default skin; the rest are the ported themes in styles/themes.
@@ -41,10 +41,28 @@ const subscribe = (cb: () => void) => {
   return () => listeners.delete(cb);
 };
 const getSnapshot = (): ThemeName => (document.documentElement.getAttribute("data-theme") as ThemeName) ?? DEFAULT_THEME;
+// The same choice as themeInitScript
+const getSavedTheme = (): ThemeName => {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY) as ThemeName | null;
+    return saved ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch {
+    return getSnapshot();
+  }
+};
 const getServerSnapshot = (): ThemeName => DEFAULT_THEME;
 
 export const AppThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  // Another language is another <html> (app/[lang]/layout.tsx), drawn with the default theme and
+  // without the head script: put the saved one back before it is painted
+  useLayoutEffect(() => {
+    const saved = getSavedTheme();
+    if (getSnapshot() === saved) return;
+    document.documentElement.setAttribute("data-theme", saved);
+    listeners.forEach((l) => l());
+  }, []);
 
   const setTheme = useCallback((next: ThemeName) => {
     document.documentElement.setAttribute("data-theme", next);

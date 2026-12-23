@@ -1,11 +1,11 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
-import Link from "next/link";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
 import { cn } from "@/helpers/utils/cn";
 import { Separator } from "./separator";
 import { Skeleton } from "./skeleton";
 
 import { ICON_TONES as TONES, IconBadge, type IconTone } from "./icon-badge";
+import Link from "@/i18next/navigation";
 
 export type SettingsTone = IconTone;
 

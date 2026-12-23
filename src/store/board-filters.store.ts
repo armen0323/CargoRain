@@ -30,7 +30,7 @@ interface BoardFiltersState {
   saveFilter: (board: BoardKind, values: BoardFilterValues) => void;
   setSort: (board: BoardKind, sort: BoardSort) => void;
   // Narrows the board without a new chip: changes the active filter in place, or
-  // saves a new one when none is active (Board quick chips and day)
+  // saves a new one when none is active (Board day)
   patchActiveFilter: (board: BoardKind, values: Partial<BoardFilterValues>) => void;
 }
 

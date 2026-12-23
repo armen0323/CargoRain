@@ -1,9 +1,9 @@
 import type { LucideIcon } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/helpers/utils/cn";
 import { IconBadge, type IconTone } from "./icon-badge";
 import { Skeleton } from "./skeleton";
+import Link from "@/i18next/navigation";
 
 export interface StatStripItem {
   key: string;

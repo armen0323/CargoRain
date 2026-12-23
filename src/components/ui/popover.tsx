@@ -52,11 +52,15 @@ export function usePopover<T extends HTMLElement>(placement: Placement = "bottom
     // Again once the panel has mounted and its real width is known
     const frame = requestAnimationFrame(update);
     window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
+    // The page or a dialog moved the trigger. The panel's own list scrolling moves nothing
+    const onScroll = (event: Event) => {
+      if (!panelRef.current?.contains(event.target as Node)) update();
+    };
+    window.addEventListener("scroll", onScroll, true);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("scroll", onScroll, true);
     };
   }, [isOpen, update]);
 

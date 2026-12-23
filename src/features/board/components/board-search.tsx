@@ -1,16 +1,15 @@
 "use client";
 
-import { ArrowLeftRight, SlidersHorizontal, Star } from "lucide-react";
+import { ArrowLeftRight, SlidersHorizontal } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { LocationSelect } from "@/components/cargo";
-import { Button, Chip, DatePicker, Surface, ToneDot, Tooltip } from "@/components/ui";
-import { BOARD_QUICK_TRUCK_TYPES, loadTypes, TRUCK_TYPE_TONES } from "@/consts";
+import { Button, Chip, DatePicker, Surface, Tooltip } from "@/components/ui";
 import { countFilterFields, defaultFilterValues, getFilterLabel } from "@/helpers/utils/board-filters";
-import { getTruckTypeLabel } from "@/helpers/utils/cargo-format";
 import { cn } from "@/helpers/utils/cn";
 import { useActiveFilterValues, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 import { SavedFiltersBar } from "./saved-filters-bar";
+import { FEATURES } from "@/consts/features";
 
 const toDayKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 const fromDayKey = (key?: string) => {
@@ -44,11 +43,11 @@ export function useSearchSummary(board: BoardKind) {
   const { t } = useTranslation();
   const values = useActiveFilterValues(board);
   const shortPlace = (place?: PlaceLocation) => place?.address.split(",")[0].trim() ?? t("common.any");
-  const day = fromDayKey(values?.day);
+  const day = FEATURES.boardDayFilter ? fromDayKey(values?.day) : undefined;
   const filterCount = countFilterFields(values);
   return {
     route: values?.pickup || values?.delivery ? `${shortPlace(values.pickup)} → ${shortPlace(values.delivery)}` : t("web.boardPage.routeAny"),
-    day: day ? `${day.getDate()} ${t("web.datePicker.monthsOf").split(",")[day.getMonth()]}` : t("web.boardPage.anyDayLong"),
+    day: !FEATURES.boardDayFilter ? null : day ? `${day.getDate()} ${t("web.datePicker.monthsOf").split(",")[day.getMonth()]}` : t("web.boardPage.anyDayLong"),
     filterCount,
     filtersLabel: filterCount ? `${t("common.filters")}, ${filterCount}` : t("common.filters"),
   };
@@ -66,9 +65,9 @@ interface BoardSearchProps {
 }
 
 // The Board's search, on the accent's tint (mobile: board header + route sheet):
-// the switch and Filters, the route bar (from ⇄ to | day), quick chips for the
-// truck type, FTL/LTL and favorite companies, then the saved filters.
-// A new route is saved as a filter chip; chips and the day narrow the active filter.
+// the switch and Filters, the route bar (from ⇄ to | day), then the saved filters.
+// Truck type, FTL/LTL and favorite companies are in the filter sheet.
+// A new route is saved as a filter chip; the day narrows the active filter.
 export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEditFilter }: BoardSearchProps) {
   const { t } = useTranslation();
   const fromId = useId();
@@ -83,14 +82,6 @@ export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEd
 
   const setRoute = (pickup?: PlaceLocation, delivery?: PlaceLocation) => saveFilter(board, { ...defaultFilterValues(), ...values, pickup, delivery });
   const day = fromDayKey(values?.day);
-
-  const truckChips = values?.truckType && !BOARD_QUICK_TRUCK_TYPES.includes(values.truckType) ? [...BOARD_QUICK_TRUCK_TYPES, values.truckType] : BOARD_QUICK_TRUCK_TYPES;
-  const chip = (key: string, label: ReactNode, isOn: boolean, onToggle: () => void, start: ReactNode) => (
-    <Chip key={key} size="filter" variant="outline" color={isOn ? "inverse" : "default"} aria-pressed={isOn} onClick={onToggle}>
-      {start}
-      {label}
-    </Chip>
-  );
 
   return (
     <Surface variant="tint" className="flex flex-col gap-3.5">
@@ -108,7 +99,7 @@ export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEd
 
       {/* md+: the route bar */}
       <Surface padding="none" className="flex items-center gap-1 pr-1 max-md:hidden">
-        <RouteField id={fromId} label={t("web.boardPage.from")} dot={<FromDot />}>
+        <RouteField id={fromId} label={t("load.pickUpLocation")} dot={<FromDot />}>
           <LocationSelect
             id={fromId}
             variant="ghost"
@@ -130,7 +121,7 @@ export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEd
             <ArrowLeftRight size={16} aria-hidden />
           </Button>
         </Tooltip>
-        <RouteField id={toId} label={t("web.boardPage.to")} dot={<ToDot />}>
+        <RouteField id={toId} label={t("load.deliveryLocation")} dot={<ToDot />}>
           <LocationSelect
             id={toId}
             variant="ghost"
@@ -140,18 +131,23 @@ export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEd
             placeholder={t(isTruck ? "truck.anyDirection" : "load.anyDestination")}
           />
         </RouteField>
-        <span aria-hidden className="h-9 w-px shrink-0 bg-border" />
-        <RouteField id={dayId} label={t(isTruck ? "truck.availableFrom" : "web.boardPage.pickUpDay")} className="max-w-52">
-          <DatePicker
-            id={dayId}
-            variant="ghost"
-            value={day}
-            min="today"
-            isClearable
-            placeholder={t("web.boardPage.anyDay")}
-            onChange={(date) => patchActiveFilter(board, { day: date ? toDayKey(date) : undefined })}
-          />
-        </RouteField>
+        {FEATURES.boardDayFilter && (
+          <>
+            {" "}
+            <span aria-hidden className="h-9 w-px shrink-0 bg-border" />
+            <RouteField id={dayId} label={t(isTruck ? "truck.availableFrom" : "web.boardPage.pickUpDay")} className="max-w-52">
+              <DatePicker
+                id={dayId}
+                variant="ghost"
+                value={day}
+                min="today"
+                isClearable
+                placeholder={t("web.boardPage.anyDay")}
+                onChange={(date) => patchActiveFilter(board, { day: date ? toDayKey(date) : undefined })}
+              />
+            </RouteField>
+          </>
+        )}
       </Surface>
 
       {/* Phones: one button opens the route sheet, Filters beside it */}
@@ -164,7 +160,7 @@ export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEd
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-base font-semibold text-foreground">{summary.route}</span>
-            <span className="truncate text-xs font-normal text-muted">{summary.day}</span>
+            {summary.day && <span className="truncate text-xs font-normal text-muted">{summary.day}</span>}
           </span>
         </Button>
         <span className="relative inline-flex">
@@ -177,37 +173,6 @@ export function BoardSearch({ board, tabs, onOpenFilters, onOpenRouteSheet, onEd
             </Chip>
           )}
         </span>
-      </div>
-
-      <div role="toolbar" aria-label={t("common.filters")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
-        {truckChips.map((type) =>
-          chip(
-            type,
-            getTruckTypeLabel(type, t),
-            values?.truckType === type,
-            () => patchActiveFilter(board, { truckType: values?.truckType === type ? "" : type }),
-            <ToneDot tone={TRUCK_TYPE_TONES[type] ?? "blue"} />,
-          ),
-        )}
-        {loadTypes.map((type) =>
-          chip(
-            type.value,
-            type.value,
-            values?.shipmentType === type.value,
-            () => patchActiveFilter(board, { shipmentType: values?.shipmentType === type.value ? "" : type.value }),
-            undefined,
-          ),
-        )}
-        {chip(
-          "favorites",
-          <>
-            <span className="md:hidden">{t("load.favoritesOnlyChip")}</span>
-            <span className="max-md:hidden">{t("tabs.favoriteCompanies")}</span>
-          </>,
-          !!values?.favoriteCompanies,
-          () => patchActiveFilter(board, { favoriteCompanies: !values?.favoriteCompanies }),
-          <Star size={14} className={values?.favoriteCompanies ? "fill-current" : "text-danger"} aria-hidden />,
-        )}
       </div>
 
       <div className="empty:hidden">
@@ -225,8 +190,14 @@ export function BoardListHeader({ board, total, sort }: { board: BoardKind; tota
   return (
     <div className="flex min-h-10 items-center justify-between gap-3">
       <h2 className="min-w-0 truncate text-lg font-semibold text-foreground">
-        {total != null && t(board === "truck" ? "web.boardPage.trucksCount" : "web.boardPage.loadsCount", { count: total })}
-        {label && <span className="text-base font-normal text-muted"> · {label}</span>}
+        {FEATURES.boardCounts ? (
+          <>
+            {total != null && t(board === "truck" ? "web.boardPage.trucksCount" : "web.boardPage.loadsCount", { count: total })}
+            {label && <span className="text-base font-normal text-muted"> · {label}</span>}
+          </>
+        ) : (
+          label || t(board === "truck" ? "truck.allTrucks" : "load.allLoads")
+        )}
       </h2>
       {sort}
     </div>

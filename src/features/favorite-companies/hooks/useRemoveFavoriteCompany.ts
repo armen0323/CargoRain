@@ -1,26 +1,15 @@
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { companyService } from "@/services/company.service";
-import { InfiniteData, useMutation, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, type QueryKey, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
 import { favoriteCompaniesQueryKey, invalidateFavoriteBoards } from "./useFavoriteCompanies";
 
 type FavoritesData = InfiniteData<PaginatedResponse<FavoriteCompany>>;
 
-// One mark: a company in a person's list. `addedBy` is left out for the
-// caller's own list, else `business` or the member id whose list it's in
-export interface FavoriteMark {
-  id: string;
-  memberId: string | null;
-  addedBy?: string;
-}
-
-const sameMark = (company: FavoriteCompany, mark: FavoriteMark) => company.id === mark.id && (company.addedBy?.memberId ?? null) === mark.memberId;
-
 const UNDO_MS = 8000;
 
-// The card leaves the list right away and comes back if the request fails. The toast
-// offers Undo for the caller's own list (a company can't be put back into a teammate's)
+// The card leaves the list right away and comes back if the request fails. The toast offers Undo
 const useRemoveFavoriteCompany = () => {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -41,31 +30,27 @@ const useRemoveFavoriteCompany = () => {
     onSettled: refresh,
   });
 
-  return useMutation<void, ApiError, FavoriteMark, { previous?: FavoritesData }>({
-    mutationFn: ({ id, addedBy }) => companyService.setFavorite(id, false, addedBy),
-    onMutate: async (mark) => {
+  return useMutation<void, ApiError, string, { previous: [QueryKey, FavoritesData | undefined][] }>({
+    mutationFn: (id) => companyService.setFavorite(id, false),
+    onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<FavoritesData>(key);
-      if (previous) {
-        queryClient.setQueryData<FavoritesData>(key, {
-          ...previous,
-          pages: previous.pages.map((page) => ({
-            ...page,
-            data: page.data.filter((company) => !sameMark(company, mark)),
-          })),
-        });
-      }
+      const previous = queryClient.getQueriesData<FavoritesData>({ queryKey: key });
+      queryClient.setQueriesData<FavoritesData>(
+        { queryKey: key },
+        (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, data: page.data.filter((company) => company.id !== id) })) },
+      );
       return { previous };
     },
-    onSuccess: (_, { id, addedBy }) => {
+    onSuccess: (_, id) => {
       toast.show({
         variant: "success",
         label: t("company.favoriteRemoved"),
-        ...(!addedBy && { duration: UNDO_MS, action: { label: t("web.favoritesPage.undo"), onClick: () => undo(id) } }),
+        duration: UNDO_MS,
+        action: { label: t("web.favoritesPage.undo"), onClick: () => undo(id) },
       });
     },
     onError: (error, _, context) => {
-      if (context?.previous) queryClient.setQueryData(key, context.previous);
+      context?.previous.forEach(([queryKey, data]) => queryClient.setQueryData(queryKey, data));
       showError(error);
     },
     onSettled: refresh,

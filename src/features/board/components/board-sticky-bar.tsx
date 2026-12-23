@@ -31,7 +31,8 @@ export function BoardStickyBar({ board, isShown, tabs, onOpenRoute, onOpenFilter
         <Button variant="tertiary" size="sm" onClick={onOpenRoute} className="min-w-0 flex-1 shrink justify-start">
           <Search size={16} className="shrink-0" aria-hidden />
           <span className="truncate">
-            {route} <span className="font-normal text-muted">· {day}</span>
+            {route}
+            {day && <span className="font-normal text-muted"> · {day}</span>}
           </span>
         </Button>
         <Button variant="ghost" size="sm" onClick={onOpenFilters} aria-label={filtersLabel}>

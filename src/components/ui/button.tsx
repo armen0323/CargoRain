@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type { ComponentProps } from "react";
 import { tv, type VariantProps } from "tailwind-variants";
 import { Spinner } from "./spinner";
+import Link from "@/i18next/navigation";
 
 // heroui-native Button: pill-shaped, 40/48/56px tall, scale-down on press.
 // Web adds hover and keyboard focus states, and a compact 32px `xs` for icon
@@ -26,7 +26,7 @@ export const buttonVariants = tv({
       quiet: "bg-background text-foreground hover:bg-default-soft",
       // White on a tinted surface (Board search's Filters)
       surface: "bg-surface text-default-foreground shadow-surface hover:bg-surface-hover",
-      // The text colour of the tinted card it sits on (forum safety tip)
+      // The text colour of the tinted card it sits on
       inherit: "bg-transparent text-current hover:bg-current/10",
       // On Surface variant="accent": the inverted main action, and the quieter ones beside it
       "on-accent": "bg-accent-foreground text-accent-solid hover:bg-accent-foreground/90",

@@ -22,7 +22,7 @@ interface FiltersDialogProps {
 export function FiltersDialog({ board, isOpen, onOpenChange, filterId }: FiltersDialogProps) {
   const { t } = useTranslation();
   return (
-    <Dialog isOpen={isOpen} onOpenChange={onOpenChange} size="lg" variant="sheet" title={filterId ? t("load.editFilter") : t("common.filters")}>
+    <Dialog isOpen={isOpen} onOpenChange={onOpenChange} size="xl" variant="sheet" title={filterId ? t("load.editFilter") : t("common.filters")}>
       {/* Remounted per open, so the form starts from the edited filter (or defaults) */}
       {isOpen && <FiltersForm key={`${board}-${filterId ?? "new"}`} board={board} filterId={filterId} onDone={() => onOpenChange(false)} />}
     </Dialog>

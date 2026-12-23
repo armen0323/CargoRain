@@ -13,6 +13,7 @@ import { TruckActionsMenu } from "@/features/truck/components/truck-actions-menu
 import { PostLink } from "@/features/board/components/post-link";
 import { PostLinks, useTruckLinks } from "./post-links";
 import { LIVE_LISTING_MS } from "@/helpers/utils/live-polling";
+import { FEATURES } from "@/consts/features";
 
 // The list reloads by itself while it is open (mobile: every 30 s)
 const LIVE = { every: LIVE_LISTING_MS };
@@ -80,7 +81,7 @@ export function MyTrucks({ status, onShowAll }: { status?: TruckStatus; onShowAl
   }
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold text-foreground">{t("web.boardPage.trucksCount", { count: total ?? trucks.length })}</h2>
+      {FEATURES.boardCounts && <h2 className="text-lg font-semibold text-foreground">{t("web.boardPage.trucksCount", { count: total ?? trucks.length })}</h2>}
       <div className={boardCards}>
         {trucks.map((truck) => (
           <MyTruckItem key={truck.id} truck={truck} layout="card" />

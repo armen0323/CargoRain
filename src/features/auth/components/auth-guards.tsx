@@ -1,12 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Spinner, useToast } from "@/components/ui";
 import useProfile from "@/features/account/hooks/useProfile";
 import { useAuthStore } from "@/store/auth.store";
+import { useRouter } from "@/i18next/navigation";
+import { stripLocale } from "@/i18next/locale";
 
 // Tokens live in localStorage, so the session is only known in the browser,
 // once the auth store has rehydrated. Until then the guards show a spinner.
@@ -28,7 +29,7 @@ export function AuthGuard({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!rehydrated || isAuthenticated) return;
     const { pathname, search } = window.location;
-    router.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
+    router.replace(`/login?next=${encodeURIComponent(stripLocale(pathname) + search)}`);
   }, [rehydrated, isAuthenticated, router]);
 
   if (!rehydrated || !isAuthenticated) return <FullScreenSpinner />;

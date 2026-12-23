@@ -7,6 +7,7 @@ import { Avatar, ButtonLink, Card, Chip, CoverBand } from "@/components/ui";
 import { useAccountRole } from "@/features/team/hooks/useTeam";
 import { isBusinessAccount } from "@/features/team/permissions";
 import { useAuthStore } from "@/store/auth.store";
+import { FEATURES } from "@/consts/features";
 
 const COPIED_MS = 2000;
 
@@ -97,8 +98,8 @@ export function CompanyHead({ actions, children }: { actions?: ReactNode; childr
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-2.5 max-sm:w-full">
-          {user?.id && (
+        <div className="flex flex-wrap gap-2.5 empty:hidden max-sm:w-full">
+          {FEATURES.accountOverview && user?.id && (
             <ButtonLink href={`/company/${encodeURIComponent(user.id)}`} variant="outline" size="sm" className="max-sm:grow">
               <Building2 size={16} aria-hidden /> {t("account.companyPage")}
             </ButtonLink>

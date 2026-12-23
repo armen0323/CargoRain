@@ -1,8 +1,8 @@
 import { BoardSort, DEFAULT_BOARD_SORT } from "@/consts";
 import { truckQueryKey } from "@/features/truck/hooks/useAddTruck";
 import { truckService } from "@/services/truck.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 12;
 
@@ -13,7 +13,7 @@ export const truckBoardQueryKey = (filters: TruckBoardFilters, sort: BoardSort, 
 // GET /truck/board: other companies' active trucks (customer and combo
 // companies' Carriers board), with the active saved filter and the sort
 const useTruckBoard = (filters: TruckBoardFilters = {}, sort: BoardSort = DEFAULT_BOARD_SORT) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useInfiniteQuery<PaginatedResponse<Truck>, ApiError>({
     queryKey: truckBoardQueryKey(filters, sort, locale),
     queryFn: ({ pageParam }) => truckService.getBoard({ ...filters, sort, page: pageParam as number, limit: PAGE_SIZE }),

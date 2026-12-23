@@ -4,6 +4,7 @@ import { Check, MessageCircle, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card, FactGrid, IconBadge, Skeleton, Surface } from "@/components/ui";
 import { cn } from "@/helpers/utils/cn";
+import { FEATURES } from "@/consts/features";
 
 // What the load's and the truck's details pages share
 
@@ -64,6 +65,7 @@ export function PostComment({ comment }: { comment: string }) {
 // One sentence, or three tips where the screen is tall enough for them
 export function SafetyTip({ className }: { className?: string }) {
   const { t } = useTranslation();
+  if (!FEATURES.safetyTips) return null;
   return (
     <Card variant="warning" padding="lg" className={cn("flex flex-col gap-1 xl:py-3.5 tall:gap-3 tall:py-5", className)}>
       <h2 className="flex items-center gap-2 text-base font-semibold">

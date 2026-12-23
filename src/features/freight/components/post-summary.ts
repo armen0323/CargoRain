@@ -1,5 +1,6 @@
 import { getCompanyHref } from "@/helpers/utils/cargo-format";
 import { getEmailUrl, getPhoneDigits, getPhoneUrl } from "@/helpers/utils/contact-links";
+import { FEATURES } from "@/consts/features";
 
 // What the price and company cards of a details page need, the same for a load and a truck
 export interface PostSummary {
@@ -27,7 +28,7 @@ export const getLoadSummary = (cargo: CargoDetails): PostSummary => ({
   company: cargo.company,
   companyHref: cargo.company && getCompanyHref(cargo.company, cargo.id),
   postedBy: cargo.postedBy,
-  rating: cargo.review && { average: cargo.review.rating, count: cargo.review.count },
+  rating: FEATURES.reviews && cargo.review ? { average: cargo.review.rating, count: cargo.review.count } : undefined,
 });
 
 // distanceM: of the destination picked on the page
@@ -41,7 +42,7 @@ export const getTruckSummary = (truck: TruckDetails, distanceM?: number): PostSu
   company: truck.company,
   companyHref: truck.company && `/company/${encodeURIComponent(truck.company.id)}`,
   postedBy: truck.postedBy,
-  rating: truck.rating,
+  rating: FEATURES.reviews ? truck.rating : undefined,
 });
 
 // The poster's own details come first; the company's are skipped when they're the same

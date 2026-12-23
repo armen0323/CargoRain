@@ -1,8 +1,8 @@
 import { BoardSort, DEFAULT_BOARD_SORT } from "@/consts";
 import { cargoService } from "@/services/cargo.service";
-import { useSettingsStore } from "@/store/settings.store";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { cargoQueryKey } from "../../freight/hooks/useAddCargo";
+import { useLocale } from "@/i18next/locale-context";
 
 const PAGE_SIZE = 10;
 
@@ -12,7 +12,7 @@ const PAGE_SIZE = 10;
 export const cargoBoardQueryKey = (filters: CargoBoardFilters, sort: BoardSort, locale: string) => [...cargoQueryKey, "board", filters, sort, locale] as const;
 
 const useCargoBoard = (filters: CargoBoardFilters = {}, sort: BoardSort = DEFAULT_BOARD_SORT) => {
-  const locale = useSettingsStore((s) => s.locale);
+  const locale = useLocale();
   return useInfiniteQuery<PaginatedResponse<Cargo>, ApiError>({
     queryKey: cargoBoardQueryKey(filters, sort, locale),
     queryFn: ({ pageParam }) =>

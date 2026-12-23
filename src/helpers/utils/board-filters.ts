@@ -1,6 +1,7 @@
 import { loadTypes } from "@/consts";
 import { TFunction } from "i18next";
 import { getTruckTypeLabel } from "./cargo-format";
+import { FEATURES } from "@/consts/features";
 
 // Slider bounds; a range left at its bounds isn't sent to the API
 export const FILTER_BOUNDS = {
@@ -25,6 +26,9 @@ export const defaultFilterValues = (): BoardFilterValues => ({
 
 const isNarrowed = (range: [number, number], bounds: readonly [number, number]) => range[0] > bounds[0] || range[1] < bounds[1];
 
+// A day saved while the Board had its day field narrows nothing while the field is hidden
+const dayOf = (v: BoardFilterValues) => (FEATURES.boardDayFilter ? v.day : undefined);
+
 // True when the values wouldn't narrow the board at all
 export const isEmptyFilter = (v: BoardFilterValues) =>
   !v.favoriteCompanies &&
@@ -32,7 +36,7 @@ export const isEmptyFilter = (v: BoardFilterValues) =>
   !v.delivery &&
   !v.truckType &&
   !v.shipmentType &&
-  !v.day &&
+  !dayOf(v) &&
   !isNarrowed(v.price, FILTER_BOUNDS.price) &&
   !isNarrowed(v.weight, FILTER_BOUNDS.weight) &&
   !isNarrowed(v.volume, FILTER_BOUNDS.volume);
@@ -70,7 +74,8 @@ export const toBoardQuery = (v?: BoardFilterValues): CargoBoardFilters => {
   if (isNarrowed(v.volume, FILTER_BOUNDS.volume)) {
     [query.minVolume, query.maxVolume] = v.volume;
   }
-  if (v.day) query.pickUpDate = v.day;
+  const day = dayOf(v);
+  if (day) query.pickUpDate = day;
   return query;
 };
 
@@ -104,7 +109,8 @@ export const getFilterLabel = (v: BoardFilterValues, t: TFunction) => {
   const to = shortPlace(v.delivery);
   if (from || to) parts.push(`${from ?? t("common.any")} → ${to ?? t("common.any")}`);
   if (v.truckType) parts.push(getTruckTypeLabel(v.truckType, t));
-  if (v.day) parts.push(v.day.slice(8, 10) + "." + v.day.slice(5, 7));
+  const day = dayOf(v);
+  if (day) parts.push(day.slice(8, 10) + "." + day.slice(5, 7));
   if (v.shipmentType) {
     // Short code (FTL/LTL) keeps chips compact
     parts.push(loadTypes.find((o) => o.value === v.shipmentType)?.value ?? v.shipmentType);
@@ -126,7 +132,7 @@ export const countFilterFields = (v?: BoardFilterValues) => {
     v.truckType,
     v.shipmentType,
     v.favoriteCompanies,
-    v.day,
+    dayOf(v),
     isNarrowed(v.price, FILTER_BOUNDS.price),
     isNarrowed(v.weight, FILTER_BOUNDS.weight),
     isNarrowed(v.volume, FILTER_BOUNDS.volume),

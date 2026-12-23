@@ -12,12 +12,16 @@ import { useActiveFilterValues, useBoardFilters } from "@/store/board-filters.st
 import { TruckBoardFavoriteButton } from "./board-favorite-button";
 import { AUTO_PAGES, boardCards, boardList, BoardSkeleton } from "./cargo-board";
 import { NewPostsPill } from "./new-posts-pill";
+import { FEATURES } from "@/consts/features";
 
 function TruckItem({ truck, layout }: { truck: Truck; layout: "row" | "card" }) {
-  const post = useTruckPost(truck);
-  const trailing = <TruckBoardFavoriteButton truckId={truck.id} />;
+  const post = useTruckPost(truck, "carriers");
+  const trailing = FEATURES.boardFavorites && <TruckBoardFavoriteButton truckId={truck.id} />;
   return layout === "row" ? <BoardPostRow post={post} trailing={trailing} /> : <BoardPostCard post={post} trailing={trailing} />;
 }
+
+// Opened from the list: a truck, or its company
+const ITEM_PATHS = ["/truck/", "/company/"];
 
 // Free trucks other companies posted: what customers browse (mobile: board/carrier-board.tsx),
 // from GET /truck/board. The truck board's own active saved filter and sort drive the query
@@ -30,7 +34,7 @@ export function CarrierBoard({ onTotal }: { onTotal?: (total: number | undefined
   const trucks = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
   const total = data?.pages[0]?.pagination.total;
   useEffect(() => onTotal?.(total), [onTotal, total]);
-  useScrollMemory({ key: "board.truck.scrollY", itemPath: "/truck/", exceptPath: "/truck/add-truck", isReady: trucks.length > 0 });
+  useScrollMemory({ key: "board.truck.scrollY", itemPath: ITEM_PATHS, exceptPath: "/truck/add-truck", isReady: trucks.length > 0 });
 
   if (isPending) return <BoardSkeleton />;
   if (isError && !trucks.length)
@@ -44,7 +48,7 @@ export function CarrierBoard({ onTotal }: { onTotal?: (total: number | undefined
   }
   return (
     <div className="flex flex-col">
-      <NewPostsPill board="truck" filters={query} shownIds={trucks.map(({ id }) => id)} />
+      {FEATURES.newPostsPill && <NewPostsPill board="truck" filters={query} shownIds={trucks.map(({ id }) => id)} />}
       <div className={boardCards}>
         {trucks.map((truck) => (
           <TruckItem key={truck.id} truck={truck} layout="card" />

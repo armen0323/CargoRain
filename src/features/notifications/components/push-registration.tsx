@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/components/ui";
@@ -11,6 +10,7 @@ import { refreshOffers } from "@/features/offers/hooks/useOffers";
 import { getNotificationHref } from "@/features/notifications/notification-target";
 import { OPEN_MESSAGE, PUSH_MESSAGE, syncPushDevice } from "@/features/notifications/push";
 import { useAuthStore } from "@/store/auth.store";
+import { useRouter } from "@/i18next/navigation";
 
 const RESYNC_MS = 10 * 60_000;
 

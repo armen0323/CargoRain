@@ -1,15 +1,15 @@
 "use client";
 
-import { ArrowRight, Ban, Eye, Flag, Flame, Handshake, Lock, ScrollText, ShieldCheck, Tags, UserRound, type LucideIcon } from "lucide-react";
-import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { Ban, Eye, Flag, Flame, Handshake, Lock, ScrollText, Tags, UserRound, type LucideIcon } from "lucide-react";
+import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Avatar, Button, Card, Dialog, ICON_TONES, IconBadge, toneFromText, type IconTone } from "@/components/ui";
+import { Avatar, Card, ICON_TONES, IconBadge, toneFromText, type IconTone } from "@/components/ui";
 import { useAuthStore } from "@/store/auth.store";
 import { splitForumBody } from "../consts";
 import { ForumTopicPill } from "./forum-post-card";
 
 import { cn } from "@/helpers/utils/cn";
+import Link from "@/i18next/navigation";
 
 // Each rule with its own coloured mark, like the topics
 const RULES = [
@@ -102,30 +102,6 @@ export function ForumActiveCompanies({ posts }: { posts: ForumPost[] }) {
           </li>
         ))}
       </ul>
-    </Card>
-  );
-}
-
-// The safety tip, tinted, with a link that opens the rules (not where they are already shown)
-export function ForumSafetyCard({ hasRulesLink = true }: { hasRulesLink?: boolean }) {
-  const { t } = useTranslation();
-  const [isRulesOpen, setRulesOpen] = useState(false);
-  return (
-    <Card variant="warning" padding="lg" className="flex flex-col gap-2">
-      <h2 className="inline-flex items-center gap-2 text-base font-semibold">
-        <ShieldCheck size={18} aria-hidden />
-        {t("forum.safetyTitle")}
-      </h2>
-      <p className="text-sm leading-relaxed text-foreground">{t("forum.safetyShort")}</p>
-      {hasRulesLink && (
-        <Button variant="inherit" size="xs" className="-ml-3 w-fit" onClick={() => setRulesOpen(true)}>
-          {t("forum.rulesTitle")}
-          <ArrowRight size={16} aria-hidden />
-        </Button>
-      )}
-      <Dialog isOpen={isRulesOpen} onOpenChange={setRulesOpen} title={t("forum.rulesTitle")}>
-        <ForumRulesList />
-      </Dialog>
     </Card>
   );
 }

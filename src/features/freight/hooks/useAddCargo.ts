@@ -1,9 +1,9 @@
 import { getApiErrorMessage } from "@/helpers/utils/api-error";
 import { cargoService } from "@/services/cargo.service";
 import { QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "@/i18next/navigation";
 
 export const cargoQueryKey = ["cargo"] as const;
 

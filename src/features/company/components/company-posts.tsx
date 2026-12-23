@@ -1,15 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import { LoadTile, MoreTile, TruckTile } from "@/components/cargo";
 import { Tabs } from "@/components/ui";
 import { cn } from "@/helpers/utils/cn";
+import { usePathname, useRouter } from "@/i18next/navigation";
 
 // The API sends the 3 newest of each
 const PREVIEW_COUNT = 3;
 
 type Kind = "load" | "truck";
+
+const KINDS: Kind[] = ["load", "truck"];
+const VIEWS: Record<Kind, string> = { load: "loads", truck: "trucks" };
 
 const BOARD_HREF: Record<Kind, string> = { load: "/board", truck: "/board?view=carrier" };
 
@@ -20,13 +24,11 @@ function PostGrid({ kind, count, companyId, profile }: { kind: Kind; count: numb
   const items = (isLoad ? profile.activeLoads : profile.activeTrucks)?.slice(0, PREVIEW_COUNT) ?? [];
   const hidden = Math.max(0, count - items.length);
   const isOdd = items.length % 2 === 1;
-  // A single row is as tall as the screen leaves it
-  const isStacked = items.length <= 2 && !(hidden && !isOdd);
   return (
-    <div className="grid flex-1 grid-cols-1 gap-3 @xl:auto-rows-fr @xl:grid-cols-2 tall:gap-4">
+    <div className="grid grid-cols-1 gap-3 @xl:auto-rows-fr @xl:grid-cols-2 tall:gap-4">
       {isLoad
-        ? profile.activeLoads?.slice(0, PREVIEW_COUNT).map((load) => <LoadTile key={load.id} cargo={load} isStacked={isStacked} />)
-        : profile.activeTrucks?.slice(0, PREVIEW_COUNT).map((truck) => <TruckTile key={truck.id} truck={truck} isStacked={isStacked} />)}
+        ? profile.activeLoads?.slice(0, PREVIEW_COUNT).map((load) => <LoadTile key={load.id} cargo={load} />)
+        : profile.activeTrucks?.slice(0, PREVIEW_COUNT).map((truck) => <TruckTile key={truck.id} truck={truck} />)}
       {hidden > 0 ? (
         <MoreTile
           kind={kind}
@@ -51,12 +53,21 @@ function PostGrid({ kind, count, companyId, profile }: { kind: Kind; count: numb
 }
 
 // What the company has on the board now. A carrier posts no loads and a customer no trucks (the API
-// leaves them out); a company that does both gets tabs
+// leaves them out); a company that does both gets tabs, kept in the URL (?view=) so Back from a post returns to its tab
 export function CompanyPosts({ profile, companyId, className }: { profile: CompanyProfile; companyId: string; className?: string }) {
   const { t } = useTranslation();
   const { activeLoads, activeTrucks } = profile;
   const counts: Record<Kind, number> = { load: profile.activeLoadsCount ?? activeLoads?.length ?? 0, truck: profile.activeTrucksCount ?? activeTrucks?.length ?? 0 };
-  const [picked, setPicked] = useState<Kind>();
+  const router = useRouter();
+  const path = usePathname();
+  const params = useSearchParams();
+  const view = params.get("view");
+  const picked = KINDS.find((kind) => VIEWS[kind] === view);
+  const setPicked = (next: Kind) => {
+    const query = new URLSearchParams(params);
+    query.set("view", VIEWS[next]);
+    router.replace(`${path}?${query}`, { scroll: false });
+  };
   if (!activeLoads && !activeTrucks) return null;
   const hasBoth = !!activeLoads && !!activeTrucks;
   // Opens on the kind that has something

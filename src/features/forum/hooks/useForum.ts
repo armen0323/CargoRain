@@ -6,13 +6,7 @@ const PAGE_SIZE = 20;
 
 export const forumQueryKey = ["forum"] as const;
 const postListsKey = [...forumQueryKey, "posts"] as const;
-// The list's filters beyond topic and sort: search text and "unanswered only"
-export interface ForumListFilters {
-  q?: string;
-  unanswered?: boolean;
-}
-const postListKey = (category: ForumCategory | null, sort: ForumSort, filters: ForumListFilters = {}) =>
-  [...postListsKey, { category, sort, ...(filters.q && { q: filters.q }), ...(filters.unanswered && { unanswered: true }) }] as const;
+const postListKey = (category: ForumCategory | null, sort: ForumSort) => [...postListsKey, { category, sort }] as const;
 const postKey = (postId: string) => [...forumQueryKey, "post", postId] as const;
 const commentsKey = (postId: string) => [...forumQueryKey, "comments", postId] as const;
 
@@ -33,17 +27,15 @@ const updateCachedPost = (queryClient: QueryClient, postId: string, update: (pos
 };
 
 // The forum list, by topic (null = all) and sort
-export const useForumPosts = (category: ForumCategory | null, sort: ForumSort, enabled = true, filters: ForumListFilters = {}) =>
+export const useForumPosts = (category: ForumCategory | null, sort: ForumSort, enabled = true) =>
   useInfiniteQuery<PaginatedResponse<ForumPost>, ApiError>({
-    queryKey: postListKey(category, sort, filters),
+    queryKey: postListKey(category, sort),
     queryFn: ({ pageParam }) =>
       forumService.getPosts({
         page: pageParam as number,
         limit: PAGE_SIZE,
         sort,
         ...(category && { category }),
-        ...(filters.q && { q: filters.q }),
-        ...(filters.unanswered && { unanswered: true }),
       }),
     initialPageParam: 1,
     getNextPageParam: nextPage,
@@ -66,7 +58,7 @@ export const useForumLatest = (category: ForumCategory | null, enabled = true) =
     refetchIntervalInBackground: false,
   });
 
-// Members, online and unanswered counts. Optional: an error (no endpoint yet) shows nothing
+// Members and online counts. Optional: an error (no endpoint yet) shows nothing
 export const useForumStats = (category: ForumCategory | null, enabled = true) =>
   useQuery<ForumStats, ApiError>({
     queryKey: [...forumQueryKey, "stats", category],

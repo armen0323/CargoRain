@@ -38,9 +38,11 @@ function FavoriteItem({ post, favoritedAt, statusChip, layout, isActive, onRemov
 }
 
 export function FavoriteLoadItem({ cargo, ...props }: ItemProps & { cargo: FavoriteCargo }) {
-  return <FavoriteItem {...props} post={useLoadPost(cargo)} favoritedAt={cargo.favoritedAt} statusChip={<CargoStatusChip status={cargo.status} />} />;
+  return <FavoriteItem {...props} post={useLoadPost(cargo, "favorites")} favoritedAt={cargo.favoritedAt} statusChip={<CargoStatusChip status={cargo.status} />} />;
 }
 
 export function FavoriteTruckItem({ truck, ...props }: ItemProps & { truck: FavoriteTruck }) {
-  return <FavoriteItem {...props} post={useTruckPost(truck)} favoritedAt={truck.favoritedAt} statusChip={truck.status && <TruckStatusChip status={truck.status} />} />;
+  return (
+    <FavoriteItem {...props} post={useTruckPost(truck, "favorite-trucks")} favoritedAt={truck.favoritedAt} statusChip={truck.status && <TruckStatusChip status={truck.status} />} />
+  );
 }

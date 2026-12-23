@@ -14,7 +14,7 @@ interface DialogProps {
   children?: ReactNode;
   footer?: ReactNode;
   // Wider dialogs for forms on desktop
-  // xl: a map to choose a place on
+  // xl: a two-column form with long labels (filters), a map to choose a place on
   size?: "sm" | "md" | "lg" | "xl";
   // "sheet": a bottom sheet below `sm` (mobile filters / pickers), centered above it
   variant?: "center" | "sheet";
@@ -57,7 +57,7 @@ export function Dialog({ isOpen, onOpenChange, title, description, children, foo
         if (event.target === ref.current && isDismissable) onOpenChange(false);
       }}
       className={cn(
-        // Long content scrolls inside the dialog; DialogFooter stays pinned to its bottom
+        // Long content scrolls inside the dialog; its header and DialogFooter stay pinned to the edges
         "m-auto max-h-[calc(100dvh-2.5rem)] w-[calc(100%-2.5rem)] overflow-y-auto overscroll-contain rounded-3xl bg-overlay p-5 text-overlay-foreground shadow-overlay",
         "backdrop:backdrop-blur-[2px] open:animate-dialog-in",
         SIZES[size],
@@ -68,18 +68,19 @@ export function Dialog({ isOpen, onOpenChange, title, description, children, foo
       {isOpen && (
         <SheetContext.Provider value={variant === "sheet"}>
           <div className="flex flex-col gap-5">
-            {variant === "sheet" && <span aria-hidden className="mx-auto -mt-2 -mb-2 h-1 w-10 rounded-full bg-muted/40 sm:hidden" />}
-            <div className="flex items-start gap-3">
-              <div className="flex flex-1 flex-col gap-1.5">
-                <h2 className="text-lg font-medium text-foreground">{title}</h2>
-                {description && <p className="text-base text-muted">{description}</p>}
+            {/* Stays at the top while the content scrolls: the title and Close are always in reach */}
+            <div className={cn("sticky -top-5 z-10 -mx-5 -mt-5 bg-overlay px-5 pt-5", description ? "-mb-1.5 pb-1.5" : "-mb-3 pb-3")}>
+              {variant === "sheet" && <span aria-hidden className="mx-auto -mt-2 mb-3 block h-1 w-10 rounded-full bg-muted/40 sm:hidden" />}
+              <div className="flex items-start gap-3">
+                <h2 className="flex-1 text-lg font-medium text-foreground">{title}</h2>
+                {isDismissable && (
+                  <Button variant="ghost" size="xs" isIconOnly aria-label={t("common.close")} onClick={() => onOpenChange(false)} className="-mt-1 -mr-1">
+                    <X className="size-4" />
+                  </Button>
+                )}
               </div>
-              {isDismissable && (
-                <Button variant="ghost" size="xs" isIconOnly aria-label={t("common.close")} onClick={() => onOpenChange(false)} className="-mt-1 -mr-1">
-                  <X className="size-4" />
-                </Button>
-              )}
             </div>
+            {description && <p className="-mt-3.5 text-base text-muted">{description}</p>}
             {children}
             {footer && <DialogFooter>{footer}</DialogFooter>}
           </div>
