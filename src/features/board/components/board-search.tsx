@@ -6,17 +6,11 @@ import { useTranslation } from "react-i18next";
 import { LocationSelect } from "@/components/cargo";
 import { Button, Chip, DatePicker, Surface, Tooltip } from "@/components/ui";
 import { countFilterFields, defaultFilterValues, getFilterLabel } from "@/helpers/utils/board-filters";
+import { fromDayKey, toDayKey } from "@/helpers/utils/days";
 import { cn } from "@/helpers/utils/cn";
 import { useActiveFilterValues, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 import { SavedFiltersBar } from "./saved-filters-bar";
 import { FEATURES } from "@/consts/features";
-
-const toDayKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-const fromDayKey = (key?: string) => {
-  if (!key) return undefined;
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
 
 function FromDot() {
   return <span aria-hidden className="size-2.5 shrink-0 rounded-full border-[2.5px] border-accent" />;

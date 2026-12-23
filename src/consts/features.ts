@@ -29,7 +29,7 @@ export const FEATURES: Record<Feature, boolean> = {
   safetyTips: false,
   // $/km beside a price
   pricePerKm: false,
-  // The pick-up day in the Board's search
+  // The pick-up day as a field of the Board's search bar (the filter dialog always has it)
   boardDayFilter: false,
   // The heart on the Board's rows (a load's or truck's own page keeps it)
   boardFavorites: false,

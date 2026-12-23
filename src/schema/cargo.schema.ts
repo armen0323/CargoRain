@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DefaultValues } from "react-hook-form";
 import { SHIPMENT_TYPES, TRUCK_TYPES } from "../consts";
 import { parsePrice } from "../helpers/utils/cargo-format";
+import { toDayKey } from "../helpers/utils/days";
 import { emptyPaymentFormValues, isSamePayment, paymentSchema, paymentTermsToFormValues, toPaymentTerms, type PaymentFormValues } from "./payment.schema";
 
 const placeSchema = z.object({
@@ -56,7 +57,9 @@ export const toAddCargoPayload = (values: CargoFormValues): AddCargoPayload => {
   return {
     pickUp,
     delivery,
-    pickUpDate: values.pickUpDate.toISOString(),
+    // The picked day at 00:00 UTC, as trucks have it: the Board's filter compares UTC days,
+    // and local midnight is still the day before in UTC
+    pickUpDate: `${toDayKey(values.pickUpDate)}T00:00:00.000Z`,
     truckType: values.truckType,
     shipmentType: values.shipmentType,
     weight: toNumber(values.weight),
@@ -126,7 +129,8 @@ export const toEditCargoPayload = (values: CargoFormValues, initial: DefaultValu
 
   if (!samePlace(next.pickUp, initial.pickUp as PlaceLocation | undefined)) payload.pickUp = next.pickUp;
   if (!samePlace(next.delivery, initial.delivery as PlaceLocation | undefined)) payload.delivery = next.delivery;
-  if (next.pickUpDate !== (initial.pickUpDate as Date | undefined)?.toISOString()) payload.pickUpDate = next.pickUpDate;
+  const initialDay = initial.pickUpDate as Date | undefined;
+  if (!initialDay || toDayKey(values.pickUpDate) !== toDayKey(initialDay)) payload.pickUpDate = next.pickUpDate;
   if (next.truckType !== initial.truckType) payload.truckType = next.truckType;
   if (next.shipmentType !== initial.shipmentType) payload.shipmentType = next.shipmentType;
   if (next.weight !== toNumber(text(initial.weight))) payload.weight = next.weight;

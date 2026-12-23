@@ -453,7 +453,7 @@ interface CargoBoardFilters {
   maxWeight?: number;
   minVolume?: number;
   maxVolume?: number;
-  // YYYY-MM-DD: only loads picked up that day (backend: to be added; ignored until then)
+  // YYYY-MM-DD: only loads picked up that day, by the UTC day
   pickUpDate?: string;
 }
 
@@ -491,7 +491,7 @@ interface TruckBoardFilters {
   maxWeight?: number;
   minVolume?: number;
   maxVolume?: number;
-  // YYYY-MM-DD: only trucks free that day (backend: to be added; ignored until then)
+  // YYYY-MM-DD: only trucks free that day, by the UTC day
   departureDate?: string;
 }
 

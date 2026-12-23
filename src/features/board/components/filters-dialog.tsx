@@ -3,10 +3,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LocationSelect } from "@/components/cargo";
-import { Button, Dialog, DialogFooter, Select, Slider, Switch, TextField } from "@/components/ui";
+import { Button, DatePicker, Dialog, DialogFooter, Select, Slider, Switch, TextField } from "@/components/ui";
 import { loadTypes, PRICE_CURRENCY_SYMBOL, truckTypes } from "@/consts";
 import { defaultFilterValues, FILTER_BOUNDS, isDefaultFilter, isEmptyFilter } from "@/helpers/utils/board-filters";
 import { formatNumber } from "@/helpers/utils/cargo-format";
+import { fromDayKey, toDayKey } from "@/helpers/utils/days";
 import { useActiveFilterValues, useBoardFilters, useBoardFiltersStore, type BoardKind } from "@/store/board-filters.store";
 
 interface FiltersDialogProps {
@@ -125,6 +126,18 @@ function FiltersForm({ board, filterId, onDone }: { board: BoardKind; filterId?:
               value={values.shipmentType}
               onChange={(shipmentType) => update({ shipmentType })}
               options={[anyOption, ...loadTypes.map((o) => ({ value: o.value, label: t(o.label) }))]}
+            />
+          )}
+        </TextField>
+        <TextField label={t(isTruck ? "truck.availableFrom" : "load.pickUpDate")}>
+          {(p) => (
+            <DatePicker
+              {...p}
+              value={fromDayKey(values.day)}
+              min="today"
+              isClearable
+              placeholder={t("web.boardPage.anyDayLong")}
+              onChange={(date) => update({ day: date ? toDayKey(date) : undefined })}
             />
           )}
         </TextField>
